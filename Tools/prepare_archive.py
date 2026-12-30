@@ -17,7 +17,7 @@ sensitive=re.compile(r"""(?ix)
 |\b(?:\d{1,3}\.){3}\d{1,3}\b
 |(?<!\w)\+?(?:\d[\s().-]?){9,16}(?!\w)
 |\b(?:national\s+id|passport|iban|social\s+security|birth\s*date|credit\s+card|home\s+address|medical\s+history)\b
-|\[\[(?:private|chat:|snapshot:|codex:|chatgpt:)
+|\[\[(?:private|chat:|snapshot:|codex:|chatgpt:|file:)
 |<(?:realtime_delegation|environment_context|permissions|system|developer|subagent_notification|turn_aborted|collaboration_mode)
 |(?:^|\n)\s*(?:\[STATUS\]|/remember|::codex-realtime-inline|\#\s+AGENTS\.md)
 |(?:password|passphrase|access[_-]?token|secret[_-]?key|bearer\s|(?:^|\s)/memory\b|[a-z]:\\users\\|(?:^|\s)@[a-zA-Z0-9_]{3,})
@@ -44,7 +44,7 @@ def pair_candidates(messages):
             start,question=previous
             previous=None
             if question.get('turn')!=item.get('turn'):continue
-            if any(m.get('truncated') or m.get('imageCount') for m in (question,item)):continue
+            if any(m.get('truncated') or m.get('imageCount') or m.get('fileContext') for m in (question,item)):continue
             q,a=question['text'].strip(),item['text'].strip().removeprefix('[COMPLETE]').strip()
             if '[COMPLETE]' in a or '[COMPLETE]' in q:continue
             if len(q)<12 or len(a)<20 or len(q)+len(a)>16000:continue

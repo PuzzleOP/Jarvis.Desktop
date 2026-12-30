@@ -26,6 +26,7 @@ internal static partial class Program
         try
         {
             CheckOverlaps();
+            FileTests(dir);
             ScreenTest(dir,live,referenceOnly);
             await CoreTests(dir);
             if(live)
@@ -68,12 +69,14 @@ internal static partial class Program
         public bool Pause;
         public bool Incomplete;
         public int Calls;
+        public string? Body;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
             if(request.RequestUri!.Host!="127.0.0.1")throw new InvalidOperationException();
             if(request.Method==HttpMethod.Get)return new HttpResponseMessage(HttpStatusCode.OK)
                 {Content=new StringContent("""{"models":[{"name":"qwen3-coder:30b"},{"name":"qwen3-vl:8b"},{"name":"outside:cloud"}]}""")};
             Calls++;
+            Body=await request.Content!.ReadAsStringAsync(token);
             if(Pause)await Task.Delay(Timeout.Infinite,token);
             string lines="""
                 {"message":{"content":"The issue is "},"done":false}
@@ -231,6 +234,8 @@ internal static partial class Program
             encoder.Save(file);
         }
         editor.Close();
+        FolderScreenTests(window,db,dir,Pump);
+        FileFlowTest(dir,Pump,false);
         Find<TextBox>("Prompt").Text="/remember I work in C#.";
         Check(!Find<Button>("Ask").IsEnabled,"Memory commands disable Ask Codex");
         Click("Send");Pump();
@@ -335,6 +340,7 @@ internal static partial class Program
             Console.WriteLine(referenceReply.Stats.Split('\n')[0]);
             Capture("crosschat");
             window.Close();
+            if(referenceOnly)FileFlowTest(dir,Pump,true);
         }
         app.Shutdown();
         SynchronizationContext.SetSynchronizationContext(null);

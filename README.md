@@ -16,6 +16,19 @@ Model downloads are large. Check available disk space, RAM and GPU memory. To wo
 
 **Local data is unencrypted.** Chat text, screenshots, profile exports and training files can contain personal data. Keep exports outside the repository. Never share an archive or commit a populated database.
 
+## Working with local files
+
+1. Choose **Project folder** in the top bar, then **Choose folder**. Leave the default scope for only this chat, or check **Save as a reusable project** and enter a name. Select that project in other chats to reuse its folder and permissions. New chats start disconnected.
+2. Turn off **Search for relevant files automatically** for explicit selection only. **＋ File** adds up to four file references to a message. References look like `[[file:src/Program.cs]]`. The app reads the current file from disk at send time. Avoid sharing folders containing credentials or other sensitive material.
+3. Choose whether to allow creating files. In a writable folder, ask “Give me a PDF summary” or “Create notes.txt”. You can also use `/pdf`, `/txt`, or `/file Example.cs` with a description. **Save file…** under a reply opens the same editor. Edit the file name and contents, then choose **Create file**. With no attached folder you can choose a one-off destination without granting read access.
+4. **Disconnect** removes the current chat’s access. **Forget project** revokes the saved project for all its linked chats. Choosing this chat only with the same folder creates an independent permission. Earlier answers and exports can still include quotes from the files.
+
+A folder grants access to local files under that path. No shell commands or model-supplied writes run. Files are created only after review and never overwrite existing files. Choose an existing subdirectory for nested outputs. Links, system and hidden files, common credential names, network paths, parent traversal and build folders are excluded. These filters cannot recognize every secret. File names and matching passages go to the local model. Ask Codex is disabled for attached folders and explicit file references.
+
+Supported inputs include source code, plain text, Markdown, CSV, text-based PDFs and the main text of DOCX files. Text files are limited to 2 MiB. Documents are limited to 12 MiB, with up to 150 PDF pages. Scans need OCR or a screenshot supplied to Vision. PDF output is a simple paginated text document supporting Markdown headings. Other output formats are UTF-8 text.
+
+Automatic search examines at most 1,500 eligible paths, ranks up to 180 candidates by names and words, and uses up to three matches. It can miss a file. Pick files explicitly for exact paths or long documents. The source caption flags shortened excerpts. Turn off automatic lookup if the chat does not need project context.
+
 ## Referencing another conversation
 
 Right-click a recent chat and choose **Copy thread reference**. Start a new chat, paste the reference and add your question. **Reference in current draft** inserts it directly. The reference is an identifier, so the clipboard does not contain the conversation. The inserted reference appears in the saved question. The caption below the answer names the source.
@@ -56,11 +69,25 @@ Archive snapshots are in `%LOCALAPPDATA%\JarvisDesktop\Archive\YYYY-MM-DD`. Trea
 
 ## Data and limits
 
-- The SQLite database lives under %LOCALAPPDATA%\JarvisDesktop\history.db. Chat text, approved pairs and saved images are local, unencrypted application data. JSONL exports are plain text too. Keep credentials out of both. The app does not index your folders or read email.
+- The SQLite database lives under %LOCALAPPDATA%\JarvisDesktop\history.db. Chat text, approved pairs and saved images are local, unencrypted application data. JSONL exports are plain text too. Keep credentials out of both. The app searches explicitly attached project folders locally. It does not crawl unrelated folders or read email.
 - Local requests go only to 127.0.0.1 on port 11434. The two allowed tags are qwen3-coder:30b and qwen3-vl:8b. The app never downloads models. The service can keep running after the window closes. The model idle timeout requested by the app is five minutes.
 - The context is 8,192 tokens. The app supplies up to eight recent exchanges within a 16,000-character text budget, plus at most one image. Tokenization varies and Ollama may shorten long inputs. Replies are limited to 1,536 generated tokens.
 - Coder starts with 31 GPU layers. **Max GPU for Coder** requests automatic placement, which can consume substantially more GPU memory. Switching placement may require reloading the model. Avoid simultaneous GPU-heavy work when testing.
 - This is a chat and dataset-review client. It has no autonomous file edits, agent scheduling, open network endpoint or background training.
+
+## Regression suite
+
+From PowerShell on Windows with .NET 10 and Python 3.14 installed, run the same checks as the Windows GitHub Actions workflow.
+
+```powershell
+pwsh -File .\Test-Jarvis.ps1
+```
+
+This builds the solution, runs discoverable xUnit tests, opens hidden WPF test windows with a simulated Ollama service, runs the Python archive tests and verifies that the Windows build publishes with its dependencies. It uses temporary fixtures. No account, GPU, model downloads or personal chat database are needed. The workflow runs on pushes, pull requests and manual dispatch.
+
+Use `pwsh -File .\Test-Jarvis.ps1 -Live` for the optional loopback model test and Codex sign-in check. It uses the locally installed Vision model on CPU with synthetic data, verifies cross-chat recall and reads a sample text file into a reviewed PDF. It does not send a cloud prompt. Live model answers can vary.
+
+For each feature, add a success case and an error or cancellation case. Include the permission boundary, a persistence or migration test when state changes, and a WPF flow when adding controls. Put isolated cases in **Tests**, desktop and transport exercises in **Checks**, and export fixtures in **Tools/test_archive.py**. Use generated test data, never real project content or conversations.
 
 ## Build and verify
 

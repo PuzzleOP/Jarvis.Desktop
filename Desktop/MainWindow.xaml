@@ -86,7 +86,9 @@
        <RadioButton x:Name="Vision" Content="Qwen Vision  8B" Style="{StaticResource Model}" Checked="ModeChanged"/>
       </StackPanel>
      </Border>
-     <TextBlock Text="Local model" VerticalAlignment="Center" Margin="14,0" Style="{StaticResource Caption}"/>
+     <Button x:Name="FolderButton" Click="ChooseFolder" Margin="12,0,0,0" Style="{StaticResource Outline}" HorizontalAlignment="Left">
+      <TextBlock x:Name="FolderLabel" Text="＋   Project folder" TextTrimming="CharacterEllipsis"/>
+     </Button>
     </DockPanel>
    </Border>
    <ScrollViewer x:Name="Scroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
@@ -120,8 +122,9 @@
        <DockPanel LastChildFill="False">
         <Button x:Name="Send" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Send   ↑" Click="SendClick" MinWidth="86"/>
         <Button x:Name="Ask" DockPanel.Dock="Right" Content="Ask Codex ↗" Click="CloudClick" Margin="0,0,8,0" ToolTip="Review the current text before sharing it with Codex"/>
-        <Button x:Name="AttachButton" Click="Attach" Content="＋   Image" ToolTip="Choose a PNG or JPEG for Qwen Vision"/>
+        <Button x:Name="AttachButton" Padding="6,7" Click="Attach" Content="＋   Image" ToolTip="Choose a PNG or JPEG for Qwen Vision"/>
         <Button x:Name="ThreadButton" Click="BrowseArchive" Content="＋   Chat" ToolTip="Reference a conversation from the local archive"/>
+        <Button x:Name="FileButton" Click="AttachFile" Content="＋   File" ToolTip="Choose files from this chat’s folder"/>
        </DockPanel>
       </StackPanel>
      </Border>

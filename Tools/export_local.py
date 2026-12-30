@@ -120,8 +120,8 @@ def main():
         with contextlib.closing(sqlite3.connect(dbpath.as_uri()+'?mode=ro',uri=True)) as db:
             for ident,title in db.execute('SELECT id,title FROM chats ORDER BY id'):
                 msgs=[]
-                for tid,model,prompt,answer,img in db.execute('SELECT id,model,prompt,answer,image IS NOT NULL FROM turns WHERE chat=? ORDER BY id',(ident,)):
-                    msgs.extend([dict(role='user',text=prompt,turn=tid,imageCount=int(img)),dict(role='assistant',model=model,text=answer,turn=tid)])
+                for tid,model,prompt,answer,img,detail in db.execute('SELECT id,model,prompt,answer,image IS NOT NULL,stats FROM turns WHERE chat=? ORDER BY id',(ident,)):
+                    msgs.extend([dict(role='user',text=prompt,turn=tid,imageCount=int(img),fileContext='\nFiles  ·  ' in detail),dict(role='assistant',model=model,text=answer,turn=tid)])
                 write('desktop-'+str(ident),dict(source="Jarvis",project="desktop",id=str(ident),title=title,messages=msgs))
                 stats['jarvis']+=1;stats['jarvis_messages']+=len(msgs)
             examples=[dict(messages=[dict(role='user',content=p),dict(role='assistant',content=a)]) for p,a in db.execute('SELECT prompt,answer FROM examples ORDER BY id')]

@@ -18,3 +18,10 @@
 !/Checks/*.cs
 !/Checks/*.csproj
 !/Tools/*.py
+!/Test-Jarvis.ps1
+!/Tests/
+!/Tests/*.cs
+!/Tests/*.csproj
+!/.github/
+!/.github/workflows/
+!/.github/workflows/regression.yml

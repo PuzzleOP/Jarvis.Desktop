@@ -11,7 +11,7 @@ public record Example(long Id, string Prompt, string Answer)
     public string Title => Library.Title(Prompt);
 }
 
-public sealed class Library : IDisposable
+public sealed partial class Library : IDisposable
 {
     readonly SqliteConnection db;
     public Library(string path)
@@ -28,6 +28,13 @@ public sealed class Library : IDisposable
                 chat INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
                 model TEXT NOT NULL,prompt TEXT NOT NULL,answer TEXT NOT NULL,image BLOB,stats TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS by_chat ON turns(chat,id);
+            CREATE TABLE IF NOT EXISTS file_projects(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                path TEXT NOT NULL, can_create INTEGER NOT NULL, automatic INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS chat_folders(
+                chat INTEGER PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,
+                project INTEGER REFERENCES file_projects(id) ON DELETE CASCADE,
+                path TEXT, can_create INTEGER, automatic INTEGER);
             CREATE TABLE IF NOT EXISTS examples(id INTEGER PRIMARY KEY AUTOINCREMENT,
                 prompt TEXT NOT NULL,answer TEXT NOT NULL,UNIQUE(prompt,answer));
             CREATE TABLE IF NOT EXISTS personal_memory(
@@ -54,15 +61,16 @@ public sealed class Library : IDisposable
         return clean.Length <= 56 ? clean : clean[..(char.IsHighSurrogate(clean[55]) ? 55 : 56)]+"…";
     }
 
-    public long Append(long? chat, string model, string prompt, string answer, byte[]? image, string stats)
+    public long Append(long? chat, string model, string prompt, string answer, byte[]? image, string stats, FolderAccess? initialFolder=null)
     {
         using var transaction = db.BeginTransaction();
         if (chat == null)
         {
-            var question=ThreadReferences.Clean(prompt);
-            using var create=Command("INSERT INTO chats(title) VALUES($v0) RETURNING id",Title(question.Length>0?question:"Referenced conversation"));
+            var question=ProjectFiles.Clean(ThreadReferences.Clean(prompt));
+            using var create=Command("INSERT INTO chats(title) VALUES($v0) RETURNING id",Title(question.Length>0?question:ProjectFiles.HasToken(prompt)?"Referenced files":"Referenced conversation"));
             create.Transaction = transaction;
             chat=(long)create.ExecuteScalar()!;
+            if(initialFolder!=null)BindFolder(chat.Value,initialFolder,transaction);
         }
         using var add=Command("INSERT INTO turns(chat,model,prompt,answer,image,stats) VALUES($v0,$v1,$v2,$v3,$v4,$v5)",
             chat,model,prompt,answer,image,stats);

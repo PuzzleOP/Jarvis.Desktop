@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     bool refreshing;
     bool online;
     long? current;
+    FolderAccess? folder;
     byte[]? attachment;
     List<Turn> history=[];
     string Model => Vision.IsChecked==true ? LocalModel.Vision : LocalModel.Coder;
@@ -120,9 +121,14 @@ public partial class MainWindow : Window
             Chats.IsEnabled=DeleteButton.IsEnabled=LibraryButton.IsEnabled=Refresh.IsEnabled=!busy;
         Prompt.IsReadOnly=busy;
         MemoryButton.IsEnabled=ArchiveButton.IsEnabled=ThreadButton.IsEnabled=!busy;
-        bool localOnly=ThreadReferences.IsLocalOnly(Prompt.Text);
+        FolderButton.IsEnabled=FileButton.IsEnabled=!busy;
+        FolderLabel.Text=folder==null?"＋   Project folder":folder.Label+"  ▾";
+        FolderButton.ToolTip=folder==null?"Choose a folder for this chat or select a saved project":folder.Root+"\n"+folder.Mode;
+        bool localOnly=ThreadReferences.IsLocalOnly(Prompt.Text)||folder!=null||ProjectFiles.HasToken(Prompt.Text);
         Foot.Text=localOnly?"Local only  ·  "+(ThreadReferences.HasSource(Prompt.Text)?"Referenced chat text  ":"")+
             (ThreadReferences.IncludePrivate(Prompt.Text)?"Private notes":""):"Saved on this PC  ·  8K context";
+        if(folder!=null)Foot.Text=folder.Mode+" · "+(folder.Automatic?"Auto search":"Picked files only")+" · Local only"+(ThreadReferences.IncludePrivate(Prompt.Text)?" · Private notes":"");
+        else if(ProjectFiles.HasToken(Prompt.Text))Foot.Text="Choose a folder to use file references";
         Ask.IsEnabled=!busy && !localOnly && attachment==null && !string.IsNullOrWhiteSpace(Prompt.Text) && !IsMemoryCommand(Prompt.Text);
         Code.IsEnabled=attachment==null;
         Send.Content=busy ? "Stop  ■" : "Send   ↑";
@@ -156,6 +162,7 @@ public partial class MainWindow : Window
     void Open(long? id)
     {
         current=id;
+        folder=id is long chat?db.ChatFolder(chat):null;
         history=id is long value ? db.History(value) : [];
         Messages.Children.Clear();
         foreach(var turn in history)
@@ -219,6 +226,60 @@ public partial class MainWindow : Window
             "Delete chat",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
         db.DeleteChat(id);
         Open(null);
+    }
+    void RefreshAccess()
+    {
+        if(current is long id)folder=db.ChatFolder(id);
+        else if(folder?.ProjectId is long project)folder=db.Projects().FirstOrDefault(p=>p.ProjectId==project);
+    }
+    void ChooseFolder(object sender,RoutedEventArgs e)
+    {
+        try
+        {
+            RefreshAccess();
+            var picker=new FolderWindow(db,folder){Owner=this};
+            if(picker.ShowDialog()==true)
+            {
+                if(current is long chat)db.SetChatFolder(chat,picker.Selection);
+                folder=picker.Selection;
+                ShowNotice(folder==null?"Folder disconnected. Saved messages remain in history.":folder.Mode+"  ·  "+folder.Root);
+            }
+            RefreshAccess();
+        }
+        catch(Exception ex){ShowNotice(ex.Message,true);}
+        UpdateControls();
+        Prompt.Focus();
+    }
+    void AttachFile(object sender,RoutedEventArgs e)
+    {
+        RefreshAccess();
+        if(folder==null)ChooseFolder(sender,e);
+        if(folder==null)return;
+        try
+        {
+            var picker=new OpenFileDialog{Title="Choose up to four files in this folder",InitialDirectory=folder.Root,
+                Multiselect=true,Filter="Project files and documents|*.*"};
+            if(picker.ShowDialog(this)!=true)return;
+            if(picker.FileNames.Length>4)throw new ArgumentException("Choose up to four files at a time.");
+            var names=picker.FileNames.Select(f=>Path.GetRelativePath(folder.Root,f)).ToArray();
+            foreach(var name in names)ProjectFiles.Resolve(folder.Root,name);
+            foreach(var name in names.Reverse())AddReference("[[file:"+name.Replace('\\','/')+"]]");
+            ShowNotice("These files will be read locally when you send.");
+        }
+        catch(Exception ex){ShowNotice(ex.Message,true);}
+    }
+    void ReviewFile(string text,string name)
+    {
+        if(active!=null)return;
+        try
+        {
+            RefreshAccess();
+            if(folder?.Create==false){ShowNotice("Read-only access. Change the folder permissions to create files.",true);return;}
+            var review=new SaveFileWindow(folder,name,text){Owner=this};
+            if(review.ShowDialog()==true)ShowNotice("Created  ·  "+review.Created);
+            else ShowNotice("Nothing saved. Use Save file under the reply to try again.");
+        }
+        catch(Exception ex){ShowNotice(ex.Message,true);}
     }
     void UpdateMemory()
     {
@@ -371,6 +432,9 @@ public partial class MainWindow : Window
             };
             actions.Children.Add(learn);
         }
+        var save=new Button {Content="Save file…",ToolTip="Preview and save a PDF, text or source file"};
+        save.Click+=(_,_)=>ReviewFile(turn.Answer,FileDraft.Detect(turn.Prompt)?.Name??"document.txt");
+        actions.Children.Add(save);
         var metrics=turn.Stats.Split('\n',2);
         actions.Children.Add(new TextBlock {Text=metrics[0],Style=(Style)FindResource("Caption"),
             VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(9,0,0,0)});
@@ -412,26 +476,30 @@ public partial class MainWindow : Window
     }
     async void CloudClick(object sender,RoutedEventArgs e)
     {
-        if(active!=null||attachment!=null||IsMemoryCommand(Prompt.Text)||ThreadReferences.IsLocalOnly(Prompt.Text))return;
+        if(active!=null||attachment!=null||folder!=null||ProjectFiles.HasToken(Prompt.Text)||IsMemoryCommand(Prompt.Text)||ThreadReferences.IsLocalOnly(Prompt.Text))return;
         var pair=Dialogs.Review(this,Prompt.Text,null);
         if(pair is {} review){Prompt.Text=review.Prompt;await Submit(true);}
     }
     async Task Submit(bool cloud)
     {
         string prompt=Prompt.Text.Trim();
-        if(cloud && (ThreadReferences.IsLocalOnly(prompt)||IsMemoryCommand(prompt)))
+        if(cloud && (folder!=null||ProjectFiles.HasToken(prompt)||ThreadReferences.IsLocalOnly(prompt)||IsMemoryCommand(prompt)))
         {ShowNotice("Thread references and memory commands are only available locally.",true);return;}
         var image=attachment;
         if(prompt.Length==0 && image==null)return;
         if(prompt.Length==0)prompt="Describe the image and point out visible problems.";
         if(prompt.Length>16000){ShowNotice("Shorten this message to 16,000 characters or fewer.",true);return;}
         string model=cloud?CodexBridge.Name:Model;
+        var draft=cloud?null:FileDraft.Detect(prompt);
+        string? previewText=null;
         int savedCount=Messages.Children.Count;
         using var job=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         active=job;
         var watch=Stopwatch.StartNew();
         try
         {
+            RefreshAccess();
+            if(draft!=null&&folder?.Create==false)throw new InvalidOperationException("This folder is read-only. Change access to allow new files or ask for the content in chat.");
             UpdateControls();
             AddUser(prompt,image);
             var stream=DisplayText("");
@@ -447,7 +515,12 @@ public partial class MainWindow : Window
             else
             {
                 var source=ThreadReferences.Resolve(prompt,db);
-                var messages=ContextBuilder.Build(history,model,prompt,image,db.ReadMemory(),source);
+                if(folder!=null)ShowNotice("Reading local project files…  Press Esc to stop.");
+                var scope=folder;
+                var files=scope==null?ProjectFiles.Collect(null,prompt,job.Token):await Task.Run(()=>ProjectFiles.Collect(scope,prompt,job.Token),job.Token);
+                job.Token.ThrowIfCancellationRequested();
+                var messages=ContextBuilder.Build(history,model,prompt,image,db.ReadMemory(),source,files,draft);
+                ShowNotice(files==null?"Loading the local model…  Press Esc to stop.":"Reading  ·  "+files.Caption);
                 var result=await local.Chat(model,messages,part=>{
                     if(job.IsCancellationRequested)return;
                     bool follow=Scroll.ScrollableHeight-Scroll.VerticalOffset<55;
@@ -458,9 +531,11 @@ public partial class MainWindow : Window
                 text=result.Text;
                 stats=$"{result.OutputRate:0.0} tok/s  ·  {result.OutputTokens} tokens  ·  {result.Seconds:0.0} s"+(result.Truncated?"  ·  Limit reached":"");
                 if(source!=null)stats+="\nReferenced  ·  "+source.Description;
+                if(files!=null)stats+="\nFiles  ·  "+files.Caption;
+                else if(scope?.Automatic==true)stats+="\nNo matching files selected. Use + File for a specific document.";
             }
             job.Token.ThrowIfCancellationRequested();
-            long id=db.Append(current,model,prompt,text,image,stats);
+            long id=db.Append(current,model,prompt,text,image,stats,folder);
             current=id;
             var turn=new Turn(0,model,prompt,text,image,stats);
             history.Add(turn);
@@ -471,6 +546,7 @@ public partial class MainWindow : Window
             LoadChats();
             ShowNotice();
             Scroll.ScrollToEnd();
+            if(draft!=null)previewText=text;
         }
         catch(Exception ex)
         {
@@ -486,5 +562,6 @@ public partial class MainWindow : Window
             active=null;
             if(!lifetime.IsCancellationRequested){ UpdateControls();Prompt.Focus(); }
         }
+        if(previewText!=null && draft!=null && !lifetime.IsCancellationRequested)ReviewFile(previewText,draft.Name);
     }
 }

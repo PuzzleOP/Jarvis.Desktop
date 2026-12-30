@@ -23,11 +23,20 @@ public partial class MainWindow
         RunAudio(AudioMode.Conversation);
     }
     void ReadAloud(string answer)=>RunAudio(AudioMode.Playback,answer);
-    void EndAudio(object sender,RoutedEventArgs e)=>StopSpeech();
+    void EndAudio(object sender,RoutedEventArgs e)=>FinishOrEndChat();
+    void FinishOrEndChat()
+    {
+        if(finishPhrase!=null&&speech.FinishOnStop(options))
+        {
+            AudioStatus.Text="Microphone off · Finishing your draft…";
+            finishPhrase.Cancel();
+        }
+        else StopSpeech();
+    }
     void OnDeactivate(object? sender,EventArgs e)
     {
-        office?.StopOfficeAudio();
-        if(audioMode!=AudioMode.Playback)StopSpeech();
+        office?.FinishOrEndAudio();
+        if(audioMode!=AudioMode.Playback)FinishOrEndChat();
     }
     void StopSpeech()
     {
@@ -60,12 +69,12 @@ public partial class MainWindow
         {
             AudioStatus.Text=conversation?"Listening · A pause sends your turn locally":"Listening · Speech goes into your draft";
             var state=new Progress<string>(s=>{
-                if(finishPhrase==finish&&!token.IsCancellationRequested)AudioStatus.Text=s;
+                if(finishPhrase==finish&&!finish.IsCancellationRequested&&!token.IsCancellationRequested)AudioStatus.Text=s;
             });
             var result=await speech.Listen(options,conversation,progress,finish.Token,token,state);
             token.ThrowIfCancellationRequested();
             if(result.Text.Length>0)Display(result.Text);
-            return result;
+            return finish.IsCancellationRequested?result with {Confidence=0}:result;
         }
         finally { finishPhrase=null; }
     }

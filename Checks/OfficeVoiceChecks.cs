@@ -58,6 +58,13 @@ internal static partial class Program
         field.Clear();Press("OfficeVoice");
         sound.Result.SetResult(new("",0));Wait(Idle);
         Check(engine.Calls==0&&field.Text=="","Office silence ends listening without a task");
+        sound.KeepOnStop=true;
+        Press("OfficeVoice");Press("EndOfficeAudio");Wait(Idle);
+        Check(field.Text=="dictated words"&&engine.Calls==0,"Ending speech flushes buffered words without submitting");
+        field.Clear();
+        Press("OfficeDictate");view.FinishOrEndAudio();Wait(Idle);
+        Check(field.Text=="dictated words"&&engine.Calls==0,"Losing focus finishes office dictation without sending");
+        field.Clear();sound.KeepOnStop=false;
         Get<CheckBox>("Hold").IsChecked=true;
         engine.PlanResponse="""
           {"plan":"Check two ideas.","tickets":[{"owner":"Iris","title":"Generate options","outcome":"Two names","after":0}]}

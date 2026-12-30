@@ -8,6 +8,7 @@ namespace Jarvis.Desktop;
 public record HeardSpeech(string Text,float Confidence);
 public interface IDesktopSpeech
 {
+    bool FinishOnStop(DesktopOptions options)=>false;
     string[] Recognizers();
     string[] Speakers();
     Task<HeardSpeech> Listen(DesktopOptions settings,bool singleTurn,IProgress<string> preview,
@@ -18,6 +19,7 @@ public interface IDesktopSpeech
 // Only create an in-process recognizer after a microphone action. Tests substitute in-memory audio.
 public sealed class WindowsSpeech(Stream? testInput=null,Stream? testOutput=null) : IDesktopSpeech
 {
+    public bool FinishOnStop(DesktopOptions options)=>LocalTranscription.Selected(options);
     public string[] Recognizers()
     {
         var installed=SpeechRecognitionEngine.InstalledRecognizers().Select(r=>r.Description).ToList();

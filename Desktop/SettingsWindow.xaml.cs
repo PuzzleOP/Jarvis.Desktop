@@ -17,6 +17,7 @@ public partial class SettingsWindow : Window
     DesktopOptions options;
     CancellationTokenSource? sample;
     bool devicesLoaded;
+    CancellationTokenSource? finishTest;
     public SettingsWindow(Library storage,IDesktopSpeech? audio=null,DesktopOptions? initial=null)
     {
         db=storage;
@@ -149,21 +150,29 @@ public partial class SettingsWindow : Window
     }
     async void TestMicrophone(object sender,RoutedEventArgs e)
     {
-        if(sample!=null){sample.Cancel();return;}
+        if(sample!=null)
+        {
+            if(finishTest!=null){MicStatus.Text="Finishing…";finishTest.Cancel();}
+            else sample.Cancel();
+            return;
+        }
         using var source=new CancellationTokenSource();
+        using var finish=new CancellationTokenSource();
         sample=source;
-        TestMic.Content="Stop";
+        var selected=SelectedOptions();
+        finishTest=speech.FinishOnStop(selected)?finish:null;
+        TestMic.Content=finishTest==null?"Stop":"Finish";
         Heard.Text="";
         MicStatus.Text="Listening · Speak one sentence";
         ListenSample.IsEnabled=false;
         Recognizer.IsEnabled=false;
         try
         {
-            var config=SelectedOptions() with {Recognizer=(string)Recognizer.SelectedItem};
+            var config=selected;
             var progress=new Progress<string>(s=>{if(sample==source&&!source.IsCancellationRequested)Heard.Text=s;});
             var status=new Progress<string>(s=>{if(sample==source&&!source.IsCancellationRequested)
                 MicStatus.Text=s.Contains("Transcribing")?"Transcribing locally…":s.Contains("Hearing")?"Hearing speech · Pause to finish":"Listening · Speak one sentence";});
-            var result=await speech.Listen(config,true,progress,CancellationToken.None,source.Token,status);
+            var result=await speech.Listen(config,true,progress,finish.Token,source.Token,status);
             source.Token.ThrowIfCancellationRequested();
             Heard.Text=result.Text;
             MicStatus.Text=result.Text.Length==0?"No clear speech. Check the default microphone and try again.":"Heard locally · Nothing sent or saved";
@@ -172,7 +181,7 @@ public partial class SettingsWindow : Window
         catch(Exception){Heard.Text="";MicStatus.Text="Could not transcribe. Check the microphone or try another recognizer.";}
         finally
         {
-            sample=null;TestMic.Content="Test microphone";Recognizer.IsEnabled=true;
+            sample=null;finishTest=null;TestMic.Content="Test microphone";Recognizer.IsEnabled=true;
             ListenSample.IsEnabled=Speaker.IsEnabled;
         }
     }

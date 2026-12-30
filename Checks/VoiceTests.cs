@@ -10,7 +10,8 @@ internal static partial class Program
 {
     sealed class FakeSpeech:IDesktopSpeech
     {
-        public bool None,Fail,HoldAudio;
+        public bool None,Fail,HoldAudio,KeepOnStop;
+        public bool FinishOnStop(DesktopOptions options)=>KeepOnStop;
         public string[] Recognizers()=>None?[]:["English (United States)","Second language"];
         public string[] Speakers()=>None?[]:["Windows voice","Second voice"];
         public int Listens;

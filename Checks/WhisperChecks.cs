@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading.Channels;
 using System.Speech.AudioFormat;
 using System.Speech.Synthesis;
 using Jarvis.Core;
@@ -29,6 +30,37 @@ internal static partial class Program
             "User-selected Windows recognition overrides the optional local model");
     }
 
+    sealed class Transcript : IProgress<string>
+    {
+        public readonly List<string> Values=[];
+        public void Report(string value)=>Values.Add(value);
+    }
+
+    static async Task CheckLivePhrases()
+    {
+        var input=Channel.CreateUnbounded<float[]>();
+        var progress=new Transcript();
+        int decodes=0;
+        bool stopped=false;
+        for(int i=0;i<45;i++)input.Writer.TryWrite(Enumerable.Repeat(.09f,800).ToArray());
+        for(int i=0;i<30;i++)input.Writer.TryWrite(Enumerable.Repeat(.007f,800).ToArray());
+        input.Writer.TryComplete();
+        var heard=await LocalTranscription.ReadFrames(input.Reader,true,progress,null,default,default,
+            ()=>stopped=true,(_,_)=>Task.FromResult(new HeardSpeech(++decodes==1?"early":"complete",.91f)));
+        Check(progress.Values.SequenceEqual(new[]{"early","complete"})&&heard.Text=="complete",
+            "Provisional words are replaced by the final transcription, never repeated");
+        Check(stopped&&decodes==2&&SpeechText.CanSend(heard.Text,heard.Confidence),
+            "A pause above the old fixed cutoff still ends a voice turn");
+
+        input=Channel.CreateUnbounded<float[]>();
+        for(int i=0;i<15;i++)input.Writer.TryWrite(Enumerable.Repeat(.025f,800).ToArray());
+        input.Writer.TryComplete();
+        using var end=new CancellationTokenSource();end.Cancel();
+        var draft=await LocalTranscription.ReadFrames(input.Reader,true,progress,null,end.Token,default,
+            ()=>{},(_,_)=>Task.FromResult(new HeardSpeech("finished draft",.99f)));
+        Check(draft.Text=="finished draft"&&!SpeechText.CanSend(draft.Text,draft.Confidence),
+            "Manual finish transcribes a short phrase before its natural pause and prevents automatic sending");
+    }
     static async Task<int> CheckWhisper()
     {
         using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -48,17 +80,21 @@ internal static partial class Program
             speaker.Speak("Please review the project and create three tickets for the team.");
             speaker.SetOutputToNull();
             var bytes=data.ToArray();
-            var buffer=new PhraseBuffer(true);
+            var frames=Channel.CreateUnbounded<float[]>();
+            var noise=new Random(32);
             for(int n=0;n<bytes.Length;n+=1600)
             {
                 var frame=new float[Math.Min(1600,bytes.Length-n)/2];
                 for(int i=0;i<frame.Length;i++)frame[i]=BitConverter.ToInt16(bytes,n+2*i)/32768f;
-                buffer.Add(frame);
+                for(int i=0;i<frame.Length;i++)frame[i]+=(noise.NextSingle()-.5f)*.02f;
+                frames.Writer.TryWrite(frame);
             }
-            for(int i=0;i<30;i++)buffer.Add(new float[800]);
-            Check(buffer.Complete,"Synthetic phrase reached a pause");
+            for(int i=0;i<40;i++)frames.Writer.TryWrite(Enumerable.Range(0,800).Select(_=>(noise.NextSingle()-.5f)*.02f).ToArray());
+            frames.Writer.TryComplete();
+            var progress=new Transcript();
             var start=System.Diagnostics.Stopwatch.StartNew();
-            var heard=await LocalTranscription.Decode(buffer.Take(),timeout.Token);
+            var heard=await LocalTranscription.ReadFrames(frames.Reader,true,progress,null,default,timeout.Token,()=>{});
+            Check(progress.Values.Count>=1&&progress.Values.Last()==heard.Text,"Noisy speech passed the live preview and pause path");
             Console.WriteLine($"English test · {heard.Text.Length} characters · {heard.Confidence:F2} score · {start.Elapsed.TotalSeconds:F1}s");
             Check(heard.Text.Contains("project",StringComparison.OrdinalIgnoreCase)&&
                 heard.Text.Contains("tickets",StringComparison.OrdinalIgnoreCase)&&

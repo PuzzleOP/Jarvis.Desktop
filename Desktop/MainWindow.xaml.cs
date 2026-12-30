@@ -410,7 +410,7 @@ public partial class MainWindow : Window
         if(office?.IsVisible==true){office.VoiceShortcut(e);return;}
         if(session!=null)
         {
-            if(e.Key==Key.Escape){StopSpeech();e.Handled=true;}
+            if(e.Key==Key.Escape){FinishOrEndChat();e.Handled=true;}
             return;
         }
         if(active==null && Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Shift))

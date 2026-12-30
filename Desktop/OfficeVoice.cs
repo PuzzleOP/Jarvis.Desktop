@@ -12,7 +12,16 @@ public partial class OfficeView
     bool InVoice=>officeAudio!=null;
 
     public void StopOfficeAudio()=>officeAudio?.Cancel();
-    void EndOfficeVoice(object sender,RoutedEventArgs e)=>StopOfficeAudio();
+    public void FinishOrEndAudio()
+    {
+        if(finishVoice!=null&&voice.FinishOnStop(voiceOptions()))
+        {
+            OfficeAudioStatus.Text="Microphone off · Finishing your draft…";
+            finishVoice.Cancel();
+        }
+        else StopOfficeAudio();
+    }
+    void EndOfficeVoice(object sender,RoutedEventArgs e)=>FinishOrEndAudio();
     void CompletePhrase(object sender,RoutedEventArgs e)
     {
         OfficeAudioStatus.Text="Finishing dictation…";
@@ -21,7 +30,7 @@ public partial class OfficeView
     }
     public void VoiceShortcut(KeyEventArgs e)
     {
-        if(InVoice&&e.Key==Key.Escape){e.Handled=true;StopOfficeAudio();return;}
+        if(InVoice&&e.Key==Key.Escape){e.Handled=true;FinishOrEndAudio();return;}
         if(Keyboard.Modifiers!=(ModifierKeys.Control|ModifierKeys.Shift))return;
         if(e.Key==Key.D&&OfficeDictate.IsEnabled){e.Handled=true;StartDictation(this,new());}
         if(e.Key==Key.V&&OfficeVoice.IsEnabled){e.Handled=true;StartConversation(this,new());}
@@ -58,12 +67,12 @@ public partial class OfficeView
         {
             OfficeAudioStatus.Text=talk?"Listening · Pause to send locally":"Listening · Adding to your draft";
             var state=new Progress<string>(s=>{
-                if(finishVoice==finish&&!token.IsCancellationRequested&&!closed)OfficeAudioStatus.Text=s;
+                if(finishVoice==finish&&!finish.IsCancellationRequested&&!token.IsCancellationRequested&&!closed)OfficeAudioStatus.Text=s;
             });
             var heard=await voice.Listen(voiceOptions(),talk,progress,finish.Token,token,state);
             token.ThrowIfCancellationRequested();
             if(heard.Text.Length>0)Display(heard.Text);
-            return heard;
+            return finish.IsCancellationRequested?heard with {Confidence=0}:heard;
         }
         finally {finishVoice=null;}
     }
@@ -97,7 +106,7 @@ public partial class OfficeView
                 token.ThrowIfCancellationRequested();
                 if(!talk)
                 {
-                    Hint(Goal.Text.Length>3000?"Trim the draft to 3,000 characters before sending.":"Dictation finished. Review your brief before sending.");
+                    Hint(heard.Text.Length==0?"No clear speech detected. Try Test microphone in Settings.":Goal.Text.Length>3000?"Trim the draft to 3,000 characters before sending.":"Dictation finished. Review your brief before sending.");
                     return;
                 }
                 if(!SpeechText.CanSend(heard.Text,heard.Confidence)||Goal.Text.Length>3000)

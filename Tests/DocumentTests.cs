@@ -42,6 +42,13 @@ public class DocumentTests
     [InlineData("Discuss how to save a PDF")]
     public void OrdinaryConversationDoesNotRequestWrites(string request)=>Assert.Null(FileDraft.Detect(request));
 
+    [Theory]
+    [InlineData("Give me a PDF containing only the inventory label.", "Return only the inventory label.")]
+    [InlineData("/txt note.txt The shopping list","Write the following content:\nThe shopping list")]
+    [InlineData("Create a text file with only this value","Return only this value")]
+    public void DesktopHandlesDocumentFormat(string prompt,string expected)
+        =>Assert.Equal(expected,FileDraft.Detect(prompt)!.ContentQuestion(prompt));
+
     [Fact]
     public void ContentRemovesOnlyOneOuterCodeFence()
     {

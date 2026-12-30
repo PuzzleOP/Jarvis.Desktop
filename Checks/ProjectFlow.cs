@@ -7,6 +7,27 @@ using Jarvis.Desktop;
 
 internal static partial class Program
 {
+    static int LiveFilesOnly()
+    {
+        var dir=Directory.CreateTempSubdirectory("Jarvis-Project-Test-");
+        var app=new App {ShutdownMode=ShutdownMode.OnExplicitShutdown};
+        app.InitializeComponent();
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        void Pump()
+        {
+            var frame=new DispatcherFrame();
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,()=>frame.Continue=false);
+            Dispatcher.PushFrame(frame);
+        }
+        try { FileFlowTest(dir.FullName,Pump,true);return 0; }
+        finally
+        {
+            app.Shutdown();
+            SynchronizationContext.SetSynchronizationContext(null);
+            foreach(var path in Directory.EnumerateFiles(dir.FullName))File.Delete(path);
+            dir.Delete();
+        }
+    }
     static void FileFlowTest(string dir,Action pump,bool live)
     {
         var source=live?"live-input.txt":"test-input.txt";
@@ -51,7 +72,9 @@ internal static partial class Program
                 pump();
             }
             finally{monitor.Stop();}
-            Check(reviewed&&File.Exists(result),"A local file request reaches review before saving a PDF");
+            if(!reviewed||!File.Exists(result))
+                throw new InvalidOperationException("File preview was not completed. "+((TextBlock)app.FindName("Notice")).Text);
+            Check(true,"A local file request reaches review before saving a PDF");
             Check(ProjectFiles.Read(grant,Path.GetFileName(result)).Contains(expected,StringComparison.OrdinalIgnoreCase),
                 live?"Live model reads a selected file and returns its fact in a saved PDF":"Generated reply is readable in the actual saved PDF");
             var saved=db.History(chat).Last();

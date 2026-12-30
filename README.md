@@ -75,6 +75,12 @@ Archive snapshots are in `%LOCALAPPDATA%\JarvisDesktop\Archive\YYYY-MM-DD`. Trea
 - Coder starts with 31 GPU layers. **Max GPU for Coder** requests automatic placement, which can consume substantially more GPU memory. Switching placement may require reloading the model. Avoid simultaneous GPU-heavy work when testing.
 - This is a chat and dataset-review client. It has no autonomous file edits, agent scheduling, open network endpoint or background training.
 
+## Live development preview
+
+Run `pwsh -File .\Preview-Jarvis.ps1 -Watch` on Windows to watch the application source. It publishes a separate preview, places it on the rightmost display, and rebuilds after desktop, core or archive-tool edits. Run the command without `-Watch` for a single build or to refresh a running watcher.
+
+Only an idle preview closes after its replacement appears. An unsent draft, a pending folder, a screenshot, an open dialog or ongoing generation keeps the older window available. A failed build keeps the last working window. Check `artifacts/live-preview/build.log` for diagnostics. Closing the latest preview ends the watch session. A preview shares the normal local database. Use the automated suite for isolated fixture data.
+
 ## Regression suite
 
 From PowerShell on Windows with .NET 10 and Python 3.14 installed, run the same checks as the Windows GitHub Actions workflow.
@@ -85,7 +91,7 @@ pwsh -File .\Test-Jarvis.ps1
 
 This builds the solution, runs discoverable xUnit tests, opens hidden WPF test windows with a simulated Ollama service, runs the Python archive tests and verifies that the Windows build publishes with its dependencies. It uses temporary fixtures. No account, GPU, model downloads or personal chat database are needed. The workflow runs on pushes, pull requests and manual dispatch.
 
-Use `pwsh -File .\Test-Jarvis.ps1 -Live` for the optional loopback model test and Codex sign-in check. It uses the locally installed Vision model on CPU with synthetic data, verifies cross-chat recall and reads a sample text file into a reviewed PDF. It does not send a cloud prompt. Live model answers can vary.
+Use `pwsh -File .\Test-Jarvis.ps1 -Live` for the optional loopback model test and Codex sign-in check. It uses the locally installed Vision model on CPU with synthetic data, verifies cross-chat recall and reads a sample text file into a reviewed PDF. It does not send a cloud prompt. Live model answers can vary. For only the file-to-PDF test, run `dotnet run --project Checks -c Release -- --live-files`.
 
 For each feature, add a success case and an error or cancellation case. Include the permission boundary, a persistence or migration test when state changes, and a WPF flow when adding controls. Put isolated cases in **Tests**, desktop and transport exercises in **Checks**, and export fixtures in **Tools/test_archive.py**. Use generated test data, never real project content or conversations.
 

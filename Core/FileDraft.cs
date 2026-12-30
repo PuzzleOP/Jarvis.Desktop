@@ -44,6 +44,18 @@ public record FileDraft(string Name)
         return new(outputName?nameMatch.Value:"document."+extension);
     }
 
+    // Rendering is handled by the desktop. Ask the model only for the content.
+    public string ContentQuestion(string text)
+    {
+        string task=Command.Replace(text,"").Trim();
+        if(task.StartsWith(Name,StringComparison.OrdinalIgnoreCase))task=task[Name.Length..].Trim();
+        task=Regex.Replace(task,@"(?i)^(?:give|generate|create|make|produce|draft|save|export|write|prepare|provide|output|send)\s+(?:me\s+)?(?:an?\s+|the\s+)?(?:new\s+)?(?:pdf|txt|text file|markdown file|csv file)\b(?!\.)(?:\s+(?:file|document))?(?:\s+(?:containing|with|of|about))?\s*","").Trim();
+        if(task.Length==0)return "Write the requested content based on the provided information and current conversation.";
+        if(task==text)return text;
+        if(task.StartsWith("only ",StringComparison.OrdinalIgnoreCase))return "Return "+task;
+        return "Write the following content:\n"+task;
+    }
+
     public static string Body(string text)
     {
         var m=Regex.Match(text.Trim(),@"\A\x60{3}[^\n]*\n([\s\S]*?)\r?\n\x60{3}\z");

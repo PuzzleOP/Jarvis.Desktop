@@ -219,10 +219,15 @@ internal static partial class Program
         window.Show();
         Pump();
         Check(Find<TextBlock>("Connection").Text=="Ollama connected","Desktop opens and discovers local models");
+        Check(window.CanReplacePreview,"Idle desktop can be replaced by a new preview");
+        Find<TextBox>("Prompt").Text="Unsaved draft";
+        Check(!window.CanReplacePreview,"Preview replacement protects a draft");
+        Find<TextBox>("Prompt").Clear();
         Capture("welcome");
         var editor=new MemoryWindow(db){Owner=window,ShowActivated=false,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-20000,Top=-20000};
         editor.Show();
         Pump();
+        Check(!window.CanReplacePreview,"Preview replacement preserves an open editor");
         Check(editor.IsLoaded && editor.FindName("UserName") is TextBox,"Personal memory editor loads");
         if(Environment.GetEnvironmentVariable("JARVIS_PREVIEW") is string dest)
         {
@@ -281,6 +286,7 @@ internal static partial class Program
         fake.Pause=true;
         Find<TextBox>("Prompt").Text="Keep this draft";
         Click("Send");Pump();
+        Check(!window.CanReplacePreview,"Preview replacement preserves active generation");
         Click("Send");
         for(int i=0;i<50&&Find<TextBox>("Prompt").IsReadOnly;i++){Thread.Sleep(10);Pump();}
         Check(!Find<TextBox>("Prompt").IsReadOnly && Find<TextBox>("Prompt").Text=="Keep this draft" &&

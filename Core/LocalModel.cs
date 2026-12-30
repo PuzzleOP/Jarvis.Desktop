@@ -72,6 +72,8 @@ public sealed class LocalModel : IDisposable
                 onText(part);
             }
             if (!item.TryGetProperty("done", out var done) || !done.GetBoolean()) continue;
+            if(text.Length==0 && item.TryGetProperty("done_reason",out var finish) && finish.GetString()=="length")
+                throw new InvalidOperationException("The model reached its token limit before returning an answer. Try a shorter request or switch models. Your draft was kept.");
             if (text.Length == 0) throw new InvalidOperationException("Ollama returned no answer.");
             long N(string key) => item.TryGetProperty(key, out var value) && value.TryGetInt64(out var n) ? n : 0;
             double Rate(string key) => N(key + "_duration") is > 0 and var ns ? N(key + "_count") * 1e9 / ns : 0;

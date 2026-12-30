@@ -17,6 +17,10 @@ public partial class MainWindow : Window
     readonly LocalModel local;
     readonly CancellationTokenSource lifetime = new();
     CancellationTokenSource? active;
+    public bool CanReplacePreview => IsEnabled && IsVisible && OwnedWindows.Count==0 && active==null &&
+        attachment==null && Prompt.Text.Length==0 && (current!=null||folder==null);
+    EventWaitHandle? previewReplacement;
+    RegisteredWaitHandle? previewWait;
     bool refreshing;
     bool online;
     long? current;
@@ -40,6 +44,17 @@ public partial class MainWindow : Window
 
     async void OnReady(object sender,RoutedEventArgs e)
     {
+        if(Environment.GetCommandLineArgs().Skip(1).Contains("--preview"))
+        {
+            Title="Jarvis · Live preview";
+            previewReplacement=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Jarvis.Desktop.Replace."+Environment.ProcessId);
+            previewWait=ThreadPool.RegisterWaitForSingleObject(previewReplacement,(_,_)=>{
+                if(lifetime.IsCancellationRequested)return;
+                Dispatcher.BeginInvoke(()=>{
+                    if(CanReplacePreview)Close();
+                });
+            },null,Timeout.Infinite,false);
+        }
         Prompt.Focus();
         await CheckServer();
         if(IsVisible && Environment.GetCommandLineArgs().Skip(1).Contains("--memory"))
@@ -49,6 +64,8 @@ public partial class MainWindow : Window
     void OnClosed(object? sender,EventArgs e)
     {
         lifetime.Cancel();
+        previewWait?.Unregister(null);
+        previewReplacement?.Dispose();
         active?.Cancel();
         local.Dispose();
         db.Dispose();
@@ -492,6 +509,7 @@ public partial class MainWindow : Window
         string model=cloud?CodexBridge.Name:Model;
         var draft=cloud?null:FileDraft.Detect(prompt);
         string? previewText=null;
+        bool incomplete=false;
         int savedCount=Messages.Children.Count;
         using var job=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         active=job;
@@ -529,6 +547,7 @@ public partial class MainWindow : Window
                     if(follow)Scroll.ScrollToEnd();
                 },job.Token,coderLayers:MaxGpu.IsChecked==true?-1:31);
                 text=result.Text;
+                incomplete=result.Truncated;
                 stats=$"{result.OutputRate:0.0} tok/s  ·  {result.OutputTokens} tokens  ·  {result.Seconds:0.0} s"+(result.Truncated?"  ·  Limit reached":"");
                 if(source!=null)stats+="\nReferenced  ·  "+source.Description;
                 if(files!=null)stats+="\nFiles  ·  "+files.Caption;
@@ -544,9 +563,9 @@ public partial class MainWindow : Window
             Prompt.Clear();
             SetImage(null);
             LoadChats();
-            ShowNotice();
+            ShowNotice(incomplete?"The model reached its limit. Check the ending before saving this reply.":null,incomplete);
             Scroll.ScrollToEnd();
-            if(draft!=null)previewText=text;
+            if(draft!=null&&!incomplete)previewText=text;
         }
         catch(Exception ex)
         {

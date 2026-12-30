@@ -5,6 +5,7 @@ using System.Text;
 namespace Jarvis.Core;
 
 public record Conversation(long Id, string Title);
+public record RestartDraft(long? Chat,string Text,byte[]? Attachment,string Model,bool MaxGpu,FolderAccess? PendingFolder);
 public record Turn(long Id, string Model, string Prompt, string Answer, byte[]? Image, string Stats);
 public record Example(long Id, string Prompt, string Answer)
 {
@@ -28,6 +29,8 @@ public sealed partial class Library : IDisposable
                 chat INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
                 model TEXT NOT NULL,prompt TEXT NOT NULL,answer TEXT NOT NULL,image BLOB,stats TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS by_chat ON turns(chat,id);
+            CREATE TABLE IF NOT EXISTS restart_drafts(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, has_input INTEGER NOT NULL, state TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS file_projects(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 path TEXT NOT NULL, can_create INTEGER NOT NULL, automatic INTEGER NOT NULL);
@@ -167,6 +170,32 @@ public sealed partial class Library : IDisposable
         if(value.Facts.Split('\n',StringSplitOptions.TrimEntries).Contains(text,StringComparer.OrdinalIgnoreCase))return false;
         SaveMemory(value with { Facts = value.Facts.Length==0 ? text : value.Facts+Environment.NewLine+text });
         return true;
+    }
+
+    public void SaveForRestart(RestartDraft draft)
+    {
+        using var cmd=Command("""
+            INSERT INTO restart_drafts(has_input,state) VALUES($v0,$v1)
+            """,draft.Text.Length>0||draft.Attachment!=null,JsonSerializer.Serialize(draft));
+        cmd.ExecuteNonQuery();
+    }
+
+    public RestartDraft? TakeForRestart()
+    {
+        using var transaction=db.BeginTransaction();
+        using var cmd=Command("""
+            DELETE FROM restart_drafts WHERE id=(
+                SELECT id FROM restart_drafts ORDER BY has_input DESC,id DESC LIMIT 1
+            ) RETURNING state
+            """);
+        cmd.Transaction=transaction;
+        var serialized=cmd.ExecuteScalar() as string;
+        var draft=serialized==null?null:JsonSerializer.Deserialize<RestartDraft>(serialized);
+        using var dropEmpty=Command("DELETE FROM restart_drafts WHERE has_input=0");
+        dropEmpty.Transaction=transaction;
+        dropEmpty.ExecuteNonQuery();
+        transaction.Commit();
+        return draft;
     }
 
     public bool Approve(string prompt,string answer)

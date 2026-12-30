@@ -17,8 +17,9 @@ public partial class MainWindow : Window
     readonly LocalModel local;
     readonly CancellationTokenSource lifetime = new();
     CancellationTokenSource? active;
-    public bool CanReplacePreview => IsEnabled && IsVisible && OwnedWindows.Count==0 && active==null &&
-        attachment==null && Prompt.Text.Length==0 && (current!=null||folder==null);
+    readonly bool standalone;
+    public bool CanReplacePreview => IsEnabled && IsVisible && OwnedWindows.Count==0;
+    public RestartDraft CaptureDraft()=>new(current,Prompt.Text,attachment,Model,MaxGpu.IsChecked==true,current==null?folder:null);
     EventWaitHandle? previewReplacement;
     RegisteredWaitHandle? previewWait;
     bool refreshing;
@@ -30,7 +31,7 @@ public partial class MainWindow : Window
     string Model => Vision.IsChecked==true ? LocalModel.Vision : LocalModel.Coder;
 
     public MainWindow() : this(new Library(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"JarvisDesktop","history.db")),new LocalModel()) { }
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"JarvisDesktop","history.db")),new LocalModel()) { standalone=true; }
 
     public MainWindow(Library storage, LocalModel engine)
     {
@@ -44,21 +45,54 @@ public partial class MainWindow : Window
 
     async void OnReady(object sender,RoutedEventArgs e)
     {
-        if(Environment.GetCommandLineArgs().Skip(1).Contains("--preview"))
+        if(standalone)
         {
-            Title="Jarvis · Live preview";
+            if(Environment.GetCommandLineArgs().Skip(1).Contains("--preview"))
+            {
+                Title="Jarvis · Live preview";
+                if(db.TakeForRestart() is {} draft)RestoreDraft(draft);
+            }
             previewReplacement=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Jarvis.Desktop.Replace."+Environment.ProcessId);
             previewWait=ThreadPool.RegisterWaitForSingleObject(previewReplacement,(_,_)=>{
                 if(lifetime.IsCancellationRequested)return;
-                Dispatcher.BeginInvoke(()=>{
-                    if(CanReplacePreview)Close();
-                });
+                Dispatcher.BeginInvoke(ReplaceAfterEditor);
             },null,Timeout.Infinite,false);
         }
         Prompt.Focus();
         await CheckServer();
         if(IsVisible && Environment.GetCommandLineArgs().Skip(1).Contains("--memory"))
             Personalize(sender,e);
+    }
+
+    public void RestoreDraft(RestartDraft state)
+    {
+        bool valid=state.Chat is long id && db.Conversations().Any(chat=>chat.Id==id);
+        Open(valid?state.Chat:null);
+        if(state.Chat==null)
+        {
+            folder=state.PendingFolder;
+            RefreshAccess();
+        }
+        Prompt.Text=state.Text;
+        Prompt.CaretIndex=Prompt.Text.Length;
+        MaxGpu.IsChecked=state.MaxGpu;
+        Vision.IsChecked=state.Model==LocalModel.Vision||state.Attachment!=null;
+        Code.IsChecked=Vision.IsChecked!=true;
+        SetImage(state.Attachment);
+        if(state.Text.Length>0||state.Attachment!=null)ShowNotice("Draft restored. Review it before sending.");
+    }
+
+    async void ReplaceAfterEditor()
+    {
+        while(!lifetime.IsCancellationRequested&&!CanReplacePreview)
+            await Task.Delay(250);
+        if(lifetime.IsCancellationRequested)return;
+        try
+        {
+            db.SaveForRestart(CaptureDraft());
+            Close();
+        }
+        catch(Exception ex){ShowNotice("Could not save restart state. "+ex.Message,true);}
     }
 
     void OnClosed(object? sender,EventArgs e)

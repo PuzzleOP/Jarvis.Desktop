@@ -46,7 +46,8 @@ function Get-JarvisSourceVersion {
 function Start-JarvisPreviewBuild {
     param([string]$OutputRoot)
     $old=@(Get-Process -Name 'Jarvis.Desktop' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith($OutputRoot+'\',[StringComparison]::OrdinalIgnoreCase) })
+        Where-Object { $_.Path -and $_.Path.StartsWith((Join-Path $PSScriptRoot 'artifacts\'),[StringComparison]::OrdinalIgnoreCase) } |
+        Sort-Object StartTime)
     $slot=0
     do {
         $destination=Join-Path $OutputRoot ("slot-"+$slot)
@@ -56,17 +57,23 @@ function Start-JarvisPreviewBuild {
     $log=Join-Path $OutputRoot 'build.log'
     & dotnet publish (Join-Path $PSScriptRoot 'Desktop') -c Release -r win-x64 --self-contained false -o $destination --nologo *> $log
     if($LASTEXITCODE -ne 0){throw "Preview build failed. See $log"}
-    $newApp=Start-Process -FilePath $exe -WorkingDirectory $destination -WindowStyle Normal -ArgumentList '--preview' -PassThru
-    $null=$newApp.WaitForInputIdle(10000)
-    Show-JarvisPreviewWindow $newApp | Out-Host
+    # Finish the build before asking any existing window to close. Only target this checkout.
     foreach($prior in $old){
+        if($prior.HasExited){continue}
         try {
             $signal=[System.Threading.EventWaitHandle]::OpenExisting('Local\Jarvis.Desktop.Replace.'+$prior.Id)
             try { $null=$signal.Set() } finally { $signal.Dispose() }
         } catch [System.Threading.WaitHandleCannotBeOpenedException] {
-            # The previous window already exited or was not started as a preview.
+            if(!$prior.HasExited -and !$prior.CloseMainWindow()){throw 'A prior Jarvis window could not close normally.'}
+        }
+        # Modal editors finish before their owner exits. No replacement opens while an old window remains.
+        while(!$prior.WaitForExit(1000)){
+            if(!$prior.Responding){throw 'Waiting for the previous window to respond. Retry the preview after it recovers.'}
         }
     }
+    $newApp=Start-Process -FilePath $exe -WorkingDirectory $destination -WindowStyle Normal -ArgumentList '--preview' -PassThru
+    $null=$newApp.WaitForInputIdle(10000)
+    Show-JarvisPreviewWindow $newApp | Out-Host
     $newApp
 }
 

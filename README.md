@@ -79,7 +79,7 @@ Archive snapshots are in `%LOCALAPPDATA%\JarvisDesktop\Archive\YYYY-MM-DD`. Trea
 
 Run `pwsh -File .\Preview-Jarvis.ps1 -Watch` on Windows to watch the application source. It publishes a separate preview, places it on the rightmost display, and rebuilds after desktop, core or archive-tool edits. Run the command without `-Watch` for a single build or to refresh a running watcher.
 
-Only an idle preview closes after its replacement appears. An unsent draft, a pending folder, a screenshot, an open dialog or ongoing generation keeps the older window available. A failed build keeps the last working window. Check `artifacts/live-preview/build.log` for diagnostics. Closing the latest preview ends the watch session. A preview shares the normal local database. Use the automated suite for isolated fixture data.
+After a successful build, the script closes older Jarvis windows launched from this checkout’s artifacts directory before opening a single replacement. The application saves a one-time local restart record for its chat, draft, attached screenshot, model selection and folder. An interrupted generation leaves its prompt available for resubmission. An open editor can finish before replacement. A failed build keeps the last working window. Check `artifacts/live-preview/build.log` for diagnostics. Closing the latest preview ends the watch session. A preview shares the normal local database. Use the automated suite for isolated fixture data.
 
 ## Regression suite
 

@@ -33,6 +33,46 @@ public class ConversationTests : LocalFixture
     }
 
     [Fact]
+    public void PendingPreviewDraftTransfersExactlyOnce()
+    {
+        var original=new RestartDraft(null,"Unsent message",[12,44,86],LocalModel.Vision,true,Access);
+        using(var first=Open())first.SaveForRestart(original);
+        using(var replacement=Open())
+        {
+            var restored=Assert.IsType<RestartDraft>(replacement.TakeForRestart());
+            Assert.Equal(original.Text,restored.Text);
+            Assert.Equal(original.Attachment,restored.Attachment);
+            Assert.Equal(original.PendingFolder,restored.PendingFolder);
+            Assert.Equal(original.Model,restored.Model);
+            Assert.True(restored.MaxGpu);
+            Assert.Null(replacement.TakeForRestart());
+            Assert.Empty(replacement.Conversations());
+            Assert.Empty(replacement.Examples());
+        }
+    }
+
+    [Fact]
+    public void EmptyWindowCannotReplaceAnotherDraft()
+    {
+        using var db=Open();
+        db.SaveForRestart(new(null,"Draft",null,LocalModel.Coder,false,null));
+        db.SaveForRestart(new(null,"",null,LocalModel.Vision,false,null));
+        Assert.Equal("Draft",db.TakeForRestart()?.Text);
+        Assert.Null(db.TakeForRestart());
+    }
+
+    [Fact]
+    public void TwoPopulatedWindowsKeepBothDrafts()
+    {
+        using var db=Open();
+        db.SaveForRestart(new(null,"First",null,LocalModel.Coder,false,null));
+        db.SaveForRestart(new(null,"Second",null,LocalModel.Coder,false,null));
+        Assert.Equal("Second",db.TakeForRestart()?.Text);
+        Assert.Equal("First",db.TakeForRestart()?.Text);
+        Assert.Null(db.TakeForRestart());
+    }
+
+    [Fact]
     public void RejectProjectNameCollisionWithoutReplacingFolder()
     {
         using var db=Open();

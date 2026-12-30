@@ -221,7 +221,11 @@ internal static partial class Program
         Check(Find<TextBlock>("Connection").Text=="Ollama connected","Desktop opens and discovers local models");
         Check(window.CanReplacePreview,"Idle desktop can be replaced by a new preview");
         Find<TextBox>("Prompt").Text="Unsaved draft";
-        Check(!window.CanReplacePreview,"Preview replacement protects a draft");
+        Check(window.CanReplacePreview&&window.CaptureDraft().Text=="Unsaved draft","Preview restart captures unsent text");
+        var pending=new RestartDraft(null,"Next request",null,LocalModel.Vision,false,new FolderAccess(dir,false,false));
+        window.RestoreDraft(pending);
+        Check(window.CaptureDraft()==pending,"Window restores text, model and pending folder for a new chat");
+        window.RestoreDraft(new(null,"",null,LocalModel.Coder,false,null));
         Find<TextBox>("Prompt").Clear();
         Capture("welcome");
         var editor=new MemoryWindow(db){Owner=window,ShowActivated=false,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-20000,Top=-20000};
@@ -286,7 +290,7 @@ internal static partial class Program
         fake.Pause=true;
         Find<TextBox>("Prompt").Text="Keep this draft";
         Click("Send");Pump();
-        Check(!window.CanReplacePreview,"Preview replacement preserves active generation");
+        Check(window.CanReplacePreview&&window.CaptureDraft().Text=="Keep this draft","Restart keeps the prompt during generation");
         Click("Send");
         for(int i=0;i<50&&Find<TextBox>("Prompt").IsReadOnly;i++){Thread.Sleep(10);Pump();}
         Check(!Find<TextBox>("Prompt").IsReadOnly && Find<TextBox>("Prompt").Text=="Keep this draft" &&

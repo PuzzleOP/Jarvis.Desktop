@@ -51,7 +51,7 @@ public static class ContextBuilder
 {
     // Keep only a recent suffix. Never attach an older screenshot to a text-only model.
     public static List<Message> Build(IReadOnlyList<Turn> history,string model,string prompt,byte[]? image, PersonalMemory? memory=null,SourceContext? source=null,
-        FileEvidence? files=null,FileDraft? draft=null)
+        FileEvidence? files=null,FileDraft? draft=null,bool spoken=false)
     {
         if(model is not (LocalModel.Coder or LocalModel.Vision))
             throw new ArgumentException("Personal context is available only to local models.");
@@ -62,6 +62,8 @@ public static class ContextBuilder
         if(question.Length==0 && source!=null)question="Summarize the referenced conversation and its most recent decisions.";
         if(question.Length==0)throw new ArgumentException("Add a question to your message.");
         string system=(memory??new PersonalMemory()).SystemMessage(model,prompt,source!=null||files!=null||prompt.Length>9000);
+        if(spoken&&draft==null)
+            system+="This is a spoken conversation. Lead with a short, natural answer. Prefer a few sentences unless the user asks for detail. Put long code in fenced blocks for the screen.\n";
         if(draft!=null)
         {
             question=draft.ContentQuestion(question);

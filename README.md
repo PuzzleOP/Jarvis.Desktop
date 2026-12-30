@@ -16,9 +16,27 @@ Model downloads are large. Check available disk space, RAM and GPU memory. To wo
 
 **Local data is unencrypted.** Chat text, screenshots, profile exports and training files can contain personal data. Keep exports outside the repository. Never share an archive or commit a populated database.
 
-## Appearance
+## Settings
 
-Choose **Appearance** in the sidebar. Dark is the default. Light, Midnight and Follow Windows are also available. Pick an accent color, adjust chat and code text size, or use Compact for less space between messages. Changes preview immediately across open windows. **Save appearance** stores your choices in the local database. **Cancel** reverts the preview. **Reset defaults** previews the original choices. Windows file pickers and system message boxes use operating system settings.
+Select **Settings** in the sidebar or press **Ctrl+,**. The tabs share one **Save settings** button. Cancel discards changes. Reset defaults applies to the selected tab.
+
+### Appearance
+
+Open **Appearance** in Settings. Dark is the default. Light, Midnight and Follow Windows are also available. Pick an accent color, adjust chat and code text size, or use Compact for less space between messages. Changes preview immediately across open windows. **Save settings** stores your choices in the local database. **Cancel** reverts the preview. **Reset defaults** previews the original choices. Windows file pickers and system message boxes use operating system settings.
+
+### Voice & dictation
+
+Jarvis uses local Windows speech recognition and speech synthesis. In **Settings → Voice & dictation**, choose an installed recognition language, speaking voice and speed. Select **Test voice** to hear a sample. Automatic playback of typed local replies starts off. **Read aloud** under any reply plays it on demand. Fenced code stays on screen.
+
+- **Dictate** (Ctrl+Shift+D) appends speech to your draft. Choose **Done** and edit the text before sending. This also works with existing text, an attached image or file references.
+- **Voice chat** (Ctrl+Shift+V) starts from an empty composer. A pause submits the spoken turn to the selected local model using the current conversation and its folder permissions. The microphone pauses while Jarvis generates and speaks, then reopens for the next turn. Uncertain recognition and explicit commands or references require review. Speech can be misheard. Use Dictate for sensitive text.
+- **Esc** or the stop control ends the session. Switching away from the window ends microphone sessions too. Listening also has a timeout. A restart never turns the mic back on. Jarvis keeps no audio recordings. Submitted text and replies are stored in normal local chat history. A preview restart can retain the current transcript as a draft.
+
+Use Windows Settings to choose the default input and output, allow desktop microphone access and install speech language packs. Only engines exposed to Windows desktop speech APIs appear in the lists. Recognition improves with a quiet room and a correctly matched language. Text chat works without any speech devices.
+
+### Performance
+
+**Max GPU for Coder** lets Ollama choose GPU placement on the next request. Leave it off to reserve more memory for other apps.
 
 ## Working with local files
 
@@ -96,6 +114,8 @@ pwsh -File .\Test-Jarvis.ps1
 This builds the solution, runs discoverable xUnit tests, opens hidden WPF test windows with a simulated Ollama service, runs the Python archive tests and verifies that the Windows build publishes with its dependencies. It uses temporary fixtures. No account, GPU, model downloads or personal chat database are needed. The workflow runs on pushes, pull requests and manual dispatch.
 
 Use `pwsh -File .\Test-Jarvis.ps1 -Live` for the optional loopback model test and Codex sign-in check. It uses the locally installed Vision model on CPU with synthetic data, verifies cross-chat recall and reads a sample text file into a reviewed PDF. It does not send a cloud prompt. Live model answers can vary. For only the file-to-PDF test, run `dotnet run --project Checks -c Release -- --live-files`.
+
+The default tests simulate the audio devices. With an English Windows recognizer and the David voice installed, run `dotnet run --project Checks -c Release -- --check-speech` to test the real engines with synthetic audio. Use `--live-speech` to pass a synthetic spoken question through the WPF window, the local Vision model on CPU and the speech synthesizer. Both checks use memory streams and leave the microphone and speakers idle.
 
 For each feature, add a success case and an error or cancellation case. Include the permission boundary, a persistence or migration test when state changes, and a WPF flow when adding controls. Put isolated cases in **Tests**, desktop and transport exercises in **Checks**, and export fixtures in **Tools/test_archive.py**. Use generated test data, never real project content or conversations.
 

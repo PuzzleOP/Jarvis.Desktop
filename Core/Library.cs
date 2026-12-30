@@ -32,6 +32,9 @@ public sealed partial class Library : IDisposable
             CREATE TABLE IF NOT EXISTS appearance(
                 id INTEGER PRIMARY KEY CHECK(id=1),mode INTEGER NOT NULL,accent INTEGER NOT NULL,
                 text_size INTEGER NOT NULL,compact INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS desktop_options(
+                id INTEGER PRIMARY KEY CHECK(id=1),recognizer TEXT NOT NULL, speaker TEXT NOT NULL,
+                rate INTEGER NOT NULL,read_replies INTEGER NOT NULL,max_gpu INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS restart_drafts(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, has_input INTEGER NOT NULL, state TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS file_projects(

@@ -12,6 +12,8 @@ internal static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if(args is ["--live-speech"])return VoiceRoundTrip();
+        if(args is ["--check-speech"])return CheckSpeechEngine().GetAwaiter().GetResult();
         if(args is ["--live-files"])return LiveFilesOnly();
         if(args is ["--live-reference"])return RunChecks(true,true).GetAwaiter().GetResult();
         if(args is ["--install-profile",var source])

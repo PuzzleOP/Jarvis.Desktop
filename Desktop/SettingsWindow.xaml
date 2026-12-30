@@ -1,0 +1,116 @@
+<Window x:Class="Jarvis.Desktop.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Settings" Icon="{StaticResource Mark}"
+ Style="{StaticResource {x:Type Window}}" Width="740" Height="750" MinWidth="650" MinHeight="535" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea},Path=Height}"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+ <Window.Resources>
+  <Style TargetType="RadioButton" x:Key="Choice">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Padding" Value="7"/>
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border Name="Tile" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Surface}" BorderThickness="1.5"
+              CornerRadius="10" Margin="0,0,9,0" Padding="{TemplateBinding Padding}">
+       <ContentPresenter VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Blue}"/>
+        <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Tint}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Blue}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <DockPanel Margin="26,22">
+  <StackPanel DockPanel.Dock="Top">
+   <TextBlock Text="Settings" FontSize="25" FontWeight="SemiBold" Margin="0,0,0,17"/>
+   <Border Background="{DynamicResource Inset}" CornerRadius="9" HorizontalAlignment="Left" Padding="3" Margin="0,0,0,19">
+    <StackPanel Orientation="Horizontal">
+     <RadioButton x:Name="LookTab" Content="Appearance" Style="{StaticResource Model}" IsChecked="True" Checked="SwitchPage"/>
+     <RadioButton x:Name="VoiceTab" Content="Voice &amp; dictation" Style="{StaticResource Model}" Checked="SwitchPage"/>
+     <RadioButton x:Name="PerformanceTab" Content="Performance" Style="{StaticResource Model}" Checked="SwitchPage"/>
+    </StackPanel>
+   </Border>
+  </StackPanel>
+  <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,16,0,0">
+   <Button Content="Reset defaults" Click="Reset"/>
+   <Button Content="Save settings" Click="Save" x:Name="SaveButton" Style="{StaticResource Primary}" DockPanel.Dock="Right"/>
+   <Button Content="Cancel" IsCancel="True" DockPanel.Dock="Right" Margin="0,0,8,0"/>
+  </DockPanel>
+  <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <Grid Margin="0,0,4,0">
+   <StackPanel x:Name="LookPage">
+    <TextBlock Text="Preview your changes in the open chat before saving." Foreground="{DynamicResource Muted}" Margin="0,0,0,16"/>
+    <TextBlock Text="Theme" FontWeight="SemiBold" Margin="0,0,0,9"/>
+    <UniformGrid x:Name="Modes" Rows="1" Columns="4" Margin="0,0,-9,0"/>
+    <TextBlock Text="Accent color" FontWeight="SemiBold" Margin="0,19,0,9"/>
+    <UniformGrid x:Name="Swatches" Rows="1" Columns="5" Margin="0,0,-9,0"/>
+    <Grid Margin="0,19,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="21"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <StackPanel>
+      <TextBlock Text="Chat text size" FontWeight="SemiBold" Margin="0,0,0,9"/>
+      <UniformGrid x:Name="Sizes" Rows="1" Columns="4" Margin="0,0,-9,0"/>
+     </StackPanel>
+     <StackPanel Grid.Column="2">
+      <TextBlock Text="Spacing" FontWeight="SemiBold" Margin="0,0,0,9"/>
+      <UniformGrid x:Name="Spacing" Rows="1" Columns="2" Margin="0,0,-9,0"/>
+     </StackPanel>
+    </Grid>
+    <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Sidebar}" Margin="0,21,0,0" Padding="17,13">
+     <StackPanel>
+      <Border Background="{DynamicResource Tint}" CornerRadius="12,12,3,12" HorizontalAlignment="Right" Padding="{DynamicResource UserPadding}">
+       <TextBlock Text="What changed in this project?" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"/>
+      </Border>
+      <StackPanel Orientation="Horizontal" Margin="0,7,0,4">
+       <Image Source="{StaticResource Mark}" Width="20" Height="20"/>
+       <TextBlock Text="Jarvis" FontWeight="SemiBold" Margin="7,0,0,0" Foreground="{DynamicResource Blue}"/>
+      </StackPanel>
+      <TextBlock x:Name="Sample" Text="I found two changes in the file you selected." TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"/>
+     </StackPanel>
+    </Border>
+   </StackPanel>
+   <StackPanel x:Name="VoicePage" Visibility="Collapsed">
+    <TextBlock Text="Speech recognition" FontWeight="SemiBold" FontSize="16"/>
+    <TextBlock Text="Jarvis uses the Windows default microphone. Audio stays on this PC." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,4,0,12"/>
+    <ComboBox x:Name="Recognizer" AutomationProperties.Name="Speech recognition language" MinHeight="35"/>
+    <TextBlock Text="Speaking voice" FontWeight="SemiBold" FontSize="16" Margin="0,22,0,10"/>
+    <DockPanel>
+     <Button x:Name="ListenSample" Style="{StaticResource Outline}" DockPanel.Dock="Right" Content="Test voice" MinWidth="100" Margin="10,0,0,0" Click="TestVoice"/>
+     <ComboBox x:Name="Speaker" AutomationProperties.Name="Speaking voice" MinHeight="35"/>
+    </DockPanel>
+    <TextBlock Text="Speaking speed" FontWeight="SemiBold" Margin="0,14,0,8"/>
+    <UniformGrid x:Name="Speeds" Rows="1" Columns="5" Margin="0,0,-9,0"/>
+    <CheckBox x:Name="ReadReplies" Content="Read local replies aloud in text chats" Margin="0,19,0,3"/>
+    <TextBlock Text="You can also choose Read aloud under an individual reply." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="23,3,0,0"/>
+    <TextBlock x:Name="DeviceNotice" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource Danger}" Margin="0,12,0,0"/>
+    <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Sidebar}" Margin="0,19,0,0" Padding="16,14">
+     <StackPanel>
+      <TextBlock Text="Using your microphone" FontWeight="SemiBold" Margin="0,0,0,6"/>
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" LineHeight="21"><Run FontWeight="SemiBold">Dictate</Run> adds speech to your draft. Choose Done, edit the text and press Send.</TextBlock>
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,0" LineHeight="21"><Run FontWeight="SemiBold">Voice chat</Run> sends a turn to the local model after a pause. Jarvis reads the reply, then listens again. Press Esc to end the session.</TextBlock>
+     </StackPanel>
+    </Border>
+   </StackPanel>
+   <StackPanel x:Name="PerformancePage" Visibility="Collapsed">
+    <TextBlock Text="Local coding model" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,5"/>
+    <TextBlock Text="Graphics memory use for Qwen Coder" Foreground="{DynamicResource Muted}" Margin="0,0,0,18"/>
+    <Border CornerRadius="12" Background="{DynamicResource Surface}" Padding="17">
+     <StackPanel>
+      <CheckBox x:Name="MaxGpu" Content="Max GPU for Coder"/>
+      <TextBlock Text="The default loads 31 layers on the GPU to leave room for your other apps. Max GPU lets Ollama choose how many layers fit. It can speed up replies and use almost all available graphics memory." TextWrapping="Wrap" LineHeight="22" Foreground="{DynamicResource Muted}" Margin="23,7,0,0"/>
+     </StackPanel>
+    </Border>
+    <TextBlock Text="Changes take effect on the next Coder request and may reload the model." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,15,0,0"/>
+   </StackPanel>
+   </Grid>
+  </ScrollViewer>
+ </DockPanel>
+</Window>

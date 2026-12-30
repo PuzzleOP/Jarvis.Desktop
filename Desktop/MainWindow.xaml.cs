@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     CancellationTokenSource? active;
     readonly bool standalone;
     public bool CanReplacePreview => IsEnabled && IsVisible && OwnedWindows.Count==0;
-    public RestartDraft CaptureDraft()=>new(current,Prompt.Text,attachment,Model,MaxGpu.IsChecked==true,current==null?folder:null);
+    public RestartDraft CaptureDraft()=>new(current,Prompt.Text,attachment,Model,options.MaxGpu,current==null?folder:null);
     EventWaitHandle? previewReplacement;
     RegisteredWaitHandle? previewWait;
     bool refreshing;
@@ -33,10 +33,12 @@ public partial class MainWindow : Window
     public MainWindow() : this(new Library(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"JarvisDesktop","history.db")),new LocalModel()) { standalone=true; }
 
-    public MainWindow(Library storage, LocalModel engine)
+    public MainWindow(Library storage, LocalModel engine,IDesktopSpeech? audio=null)
     {
         db=storage;
         local=engine;
+        options=db.ReadOptions();
+        speech=audio??new WindowsSpeech();
         Theme.Apply(db.ReadAppearance());
         InitializeComponent();
         LoadChats();
@@ -76,7 +78,7 @@ public partial class MainWindow : Window
         }
         Prompt.Text=state.Text;
         Prompt.CaretIndex=Prompt.Text.Length;
-        MaxGpu.IsChecked=state.MaxGpu;
+        options=options with {MaxGpu=state.MaxGpu};
         Vision.IsChecked=state.Model==LocalModel.Vision||state.Attachment!=null;
         Code.IsChecked=Vision.IsChecked!=true;
         SetImage(state.Attachment);
@@ -99,6 +101,7 @@ public partial class MainWindow : Window
     void OnClosed(object? sender,EventArgs e)
     {
         lifetime.Cancel();
+        StopSpeech();
         previewWait?.Unregister(null);
         previewReplacement?.Dispose();
         active?.Cancel();
@@ -137,7 +140,7 @@ public partial class MainWindow : Window
             ShowNotice("Ollama is offline. Use Start Ollama at the bottom left to connect.",true);
         }
         catch(Exception) when(lifetime.IsCancellationRequested) { }
-        finally { Refresh.IsEnabled=active==null; }
+        finally { Refresh.IsEnabled=active==null&&session==null; }
     }
 
     async void RefreshClick(object sender,RoutedEventArgs e)
@@ -167,12 +170,14 @@ public partial class MainWindow : Window
 
     void UpdateControls()
     {
-        bool busy=active!=null;
-        MaxGpu.IsEnabled=!busy && Code.IsChecked==true;
+        bool busy=active!=null||session!=null;
+        ComposeActions.Visibility=session!=null?Visibility.Collapsed:Visibility.Visible;
+        AudioBar.Visibility=session!=null?Visibility.Visible:Visibility.Collapsed;
+        Ideas.IsEnabled=DictateButton.IsEnabled=VoiceButton.IsEnabled=!busy;
         Mode.IsEnabled=Ask.IsEnabled=AttachButton.IsEnabled=RemoveButton.IsEnabled=NewButton.IsEnabled=
             Chats.IsEnabled=DeleteButton.IsEnabled=LibraryButton.IsEnabled=Refresh.IsEnabled=!busy;
         Prompt.IsReadOnly=busy;
-        AppearanceButton.IsEnabled=MemoryButton.IsEnabled=ArchiveButton.IsEnabled=ThreadButton.IsEnabled=!busy;
+        SettingsButton.IsEnabled=MemoryButton.IsEnabled=ArchiveButton.IsEnabled=ThreadButton.IsEnabled=!busy;
         FolderButton.IsEnabled=FileButton.IsEnabled=!busy;
         FolderLabel.Text=folder==null?"＋   Project folder":folder.Label+"  ▾";
         FolderButton.ToolTip=folder==null?"Choose a folder for this chat or select a saved project":folder.Root+"\n"+folder.Mode;
@@ -184,10 +189,10 @@ public partial class MainWindow : Window
         Ask.IsEnabled=!busy && !localOnly && attachment==null && !string.IsNullOrWhiteSpace(Prompt.Text) && !IsMemoryCommand(Prompt.Text);
         Code.IsEnabled=attachment==null;
         Send.Content=busy ? "Stop  ■" : "Send   ↑";
-        Send.IsEnabled=busy || attachment!=null || !string.IsNullOrWhiteSpace(Prompt.Text);
+        Send.IsEnabled=session==null&&(busy || attachment!=null || !string.IsNullOrWhiteSpace(Prompt.Text));
         Hint.Visibility=Prompt.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
         DeleteButton.Visibility=current!=null ? Visibility.Visible : Visibility.Collapsed;
-        Welcome.Visibility=history.Count==0 && !busy && Messages.Children.Count==0 ? Visibility.Visible:Visibility.Collapsed;
+        Welcome.Visibility=history.Count==0 && active==null && Messages.Children.Count==0 ? Visibility.Visible:Visibility.Collapsed;
     }
 
     void LoadChats()
@@ -206,7 +211,7 @@ public partial class MainWindow : Window
 
     bool CanLeave()
     {
-        if(active!=null)return false;
+        if(active!=null||session!=null)return false;
         return (string.IsNullOrWhiteSpace(Prompt.Text) && attachment==null) ||
             MessageBox.Show(this,"Discard the current draft?","Jarvis",MessageBoxButton.YesNo)==MessageBoxResult.Yes;
     }
@@ -255,6 +260,7 @@ public partial class MainWindow : Window
     }
     void AddReference(string token)
     {
+        if(session!=null||active!=null)return;
         if(!Prompt.Text.Contains(token,StringComparison.OrdinalIgnoreCase))
             Prompt.Text=token+" "+Prompt.Text;
         Prompt.CaretIndex=Prompt.Text.Length;
@@ -322,7 +328,7 @@ public partial class MainWindow : Window
     }
     void ReviewFile(string text,string name)
     {
-        if(active!=null)return;
+        if(active!=null||session!=null)return;
         try
         {
             RefreshAccess();
@@ -339,9 +345,11 @@ public partial class MainWindow : Window
         MemoryStatus.Text=profile.IsEmpty?"Set up":"Edit";
         Greeting.Text=profile.Name.Length is >0 and <=22 ? $"Hello, {profile.Name}" : "What are we working on?";
     }
-    void ChangeAppearance(object sender,RoutedEventArgs e)
+    void OpenSettings(object sender,RoutedEventArgs e)
     {
-        new AppearanceWindow(db){Owner=this}.ShowDialog();
+        if(session!=null||active!=null)return;
+        if(new SettingsWindow(db,speech,options){Owner=this}.ShowDialog()==true)
+            options=db.ReadOptions();
         Prompt.Focus();
     }
     void Personalize(object sender,RoutedEventArgs e)
@@ -373,6 +381,18 @@ public partial class MainWindow : Window
     }
     void Shortcut(object sender,KeyEventArgs e)
     {
+        if(session!=null)
+        {
+            if(e.Key==Key.Escape){StopSpeech();e.Handled=true;}
+            return;
+        }
+        if(active==null && Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Shift))
+        {
+            if(e.Key==Key.D){e.Handled=true;Dictate(sender,e);}
+            if(e.Key==Key.V){e.Handled=true;VoiceChat(sender,e);}
+        }
+        if(e.Key==Key.OemComma && Keyboard.Modifiers==ModifierKeys.Control && active==null)
+        {e.Handled=true;OpenSettings(sender,e);}
         if(e.Key==Key.N && Keyboard.Modifiers==ModifierKeys.Control && active==null)
         {e.Handled=true;NewChat(sender,e);}
         if(e.Key==Key.Escape && active!=null){active.Cancel();e.Handled=true;}
@@ -491,11 +511,15 @@ public partial class MainWindow : Window
         var copy=new Button {Content="Copy"};
         copy.Click+=(_,_)=>{try {Clipboard.SetText(turn.Answer);ShowNotice("Reply copied.");}catch(Exception ex){ShowNotice(ex.Message,true);}};
         actions.Children.Add(copy);
+        var read=new Button {Content="Read aloud",ToolTip="Read the reply using the selected Windows voice"};
+        read.Click+=(_,_)=>ReadAloud(turn.Answer);
+        actions.Children.Add(read);
         if(!cloud)
         {
             var learn=new Button {Content="Learn from this"};
             learn.SetResourceReference(Control.ForegroundProperty,"Blue");
             learn.Click+=(_,_)=>{
+                if(session!=null)return;
                 var pair=Dialogs.Review(this,turn.Prompt,turn.Answer);
                 if(pair is not {} approved)return;
                 try {ShowNotice(db.Approve(approved.Prompt,approved.Answer)?"Reviewed example saved on this PC.":"This example is already saved.");LoadChats();}
@@ -516,6 +540,7 @@ public partial class MainWindow : Window
     }
     async void SendClick(object sender,RoutedEventArgs e)
     {
+        if(session!=null)return;
         if(active!=null){active.Cancel();return;}
         if(IsMemoryCommand(Prompt.Text))
         {
@@ -543,11 +568,14 @@ public partial class MainWindow : Window
             Prompt.Focus();
             return;
         }
+        int before=history.Count;
         await Submit(false);
+        if(!lifetime.IsCancellationRequested&&options.ReadReplies&&history.Count>before)
+            ReadAloud(history[^1].Answer);
     }
     async void CloudClick(object sender,RoutedEventArgs e)
     {
-        if(active!=null||attachment!=null||folder!=null||ProjectFiles.HasToken(Prompt.Text)||IsMemoryCommand(Prompt.Text)||ThreadReferences.IsLocalOnly(Prompt.Text))return;
+        if(session!=null||active!=null||attachment!=null||folder!=null||ProjectFiles.HasToken(Prompt.Text)||IsMemoryCommand(Prompt.Text)||ThreadReferences.IsLocalOnly(Prompt.Text))return;
         var pair=Dialogs.Review(this,Prompt.Text,null);
         if(pair is {} review){Prompt.Text=review.Prompt;await Submit(true);}
     }
@@ -591,7 +619,8 @@ public partial class MainWindow : Window
                 var scope=folder;
                 var files=scope==null?ProjectFiles.Collect(null,prompt,job.Token):await Task.Run(()=>ProjectFiles.Collect(scope,prompt,job.Token),job.Token);
                 job.Token.ThrowIfCancellationRequested();
-                var messages=ContextBuilder.Build(history,model,prompt,image,db.ReadMemory(),source,files,draft);
+                var messages=ContextBuilder.Build(history,model,prompt,image,db.ReadMemory(),source,files,draft,
+                    spoken:session!=null&&audioMode==AudioMode.Conversation);
                 ShowNotice(files==null?"Loading the local model…  Press Esc to stop.":"Reading  ·  "+files.Caption);
                 var result=await local.Chat(model,messages,part=>{
                     if(job.IsCancellationRequested)return;
@@ -599,7 +628,7 @@ public partial class MainWindow : Window
                     if(stream.Text.Length==0)ShowNotice("Generating locally…  Press Esc to stop.");
                     stream.AppendText(part);
                     if(follow)Scroll.ScrollToEnd();
-                },job.Token,coderLayers:MaxGpu.IsChecked==true?-1:31);
+                },job.Token,coderLayers:options.MaxGpu?-1:31);
                 text=result.Text;
                 incomplete=result.Truncated;
                 stats=$"{result.OutputRate:0.0} tok/s  ·  {result.OutputTokens} tokens  ·  {result.Seconds:0.0} s"+(result.Truncated?"  ·  Limit reached":"");

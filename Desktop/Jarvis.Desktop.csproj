@@ -6,6 +6,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.Speech" Version="10.0.16" />
     <ProjectReference Include="../Core/Jarvis.Core.csproj" />
     <Content Include="../Tools/import_chatgpt.py;../Tools/prepare_archive.py" Link="Tools/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

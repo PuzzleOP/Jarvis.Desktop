@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Jarvis" Icon="{StaticResource Mark}" Width="1150" Height="774" MinWidth="870" MinHeight="610"
  Style="{StaticResource {x:Type Window}}"
- WindowStartupLocation="CenterScreen" Loaded="OnReady" Closed="OnClosed" PreviewKeyDown="Shortcut">
+ WindowStartupLocation="CenterScreen" Loaded="OnReady" Closed="OnClosed" Deactivated="OnDeactivate" PreviewKeyDown="Shortcut">
  <Grid Background="{DynamicResource Canvas}">
   <Grid.ColumnDefinitions><ColumnDefinition Width="244"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <Border Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
@@ -20,12 +20,6 @@
      <TextBlock Text="RECENT CHATS" FontWeight="SemiBold" Style="{StaticResource Caption}" Margin="8,28,0,9"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom">
-     <CheckBox x:Name="MaxGpu" Margin="10,3,0,5" Content="Max GPU for Coder" FontSize="13" Foreground="{DynamicResource Muted}"
-        ToolTip="Off uses 31 GPU layers for faster loading. On lets Ollama choose and may use almost all VRAM."/>
-     <Button x:Name="AppearanceButton" Click="ChangeAppearance" HorizontalContentAlignment="Stretch" Padding="9,10" ToolTip="Theme, accent, chat size and spacing">
-      <DockPanel><TextBlock x:Name="ThemeLabel" Text="{DynamicResource ModeLabel}" DockPanel.Dock="Right" Foreground="{DynamicResource Blue}"/>
-       <TextBlock Text="Appearance"/></DockPanel>
-     </Button>
      <Button x:Name="ArchiveButton" Click="BrowseArchive" HorizontalContentAlignment="Stretch" Padding="9,10" ToolTip="Search older chats and reference them locally">
       <DockPanel><TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Blue}" Text="Browse"/>
        <TextBlock Text="Chat archive"/></DockPanel>
@@ -37,6 +31,13 @@
      <Button x:Name="LibraryButton" Click="OpenExamples" HorizontalContentAlignment="Stretch" Padding="9,12">
       <DockPanel><TextBlock Text="0" x:Name="ExampleCount" DockPanel.Dock="Right" Foreground="{DynamicResource Blue}"/>
        <TextBlock Text="Reviewed examples"/></DockPanel>
+     </Button>
+     <Button x:Name="SettingsButton" Click="OpenSettings" HorizontalContentAlignment="Stretch" Padding="9,10" ToolTip="Appearance, voice and performance (Ctrl+,)" AutomationProperties.Name="Settings">
+      <DockPanel>
+       <TextBlock DockPanel.Dock="Right" Text="Ctrl ," Foreground="{DynamicResource Muted}" FontSize="12"/>
+       <TextBlock DockPanel.Dock="Left" Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,9,0" VerticalAlignment="Center"/>
+       <TextBlock Text="Settings"/>
+      </DockPanel>
      </Button>
      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,4,0,0">
       <Button x:Name="Refresh" Click="RefreshClick" HorizontalContentAlignment="Left" ToolTip="Check Ollama again">
@@ -51,6 +52,14 @@
     <Grid>
      <TextBlock x:Name="EmptyHistory" Text="Your chats will appear here." Style="{StaticResource Caption}" Margin="8,8,0,0" TextWrapping="Wrap"/>
      <ListBox x:Name="Chats" SelectionChanged="SelectChat" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+      <ListBox.Template>
+       <ControlTemplate TargetType="ListBox">
+        <ScrollViewer Background="Transparent" Focusable="False" CanContentScroll="True"
+          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0">
+         <ItemsPresenter/>
+        </ScrollViewer>
+       </ControlTemplate>
+      </ListBox.Template>
       <ListBox.ItemContainerStyle>
        <Style TargetType="ListBoxItem">
         <Setter Property="Cursor" Value="Hand"/>
@@ -123,12 +132,35 @@
         <TextBox x:Name="Prompt" AutomationProperties.Name="Message Jarvis" MinHeight="61" MaxHeight="145" Padding="4,3" FontSize="{DynamicResource ChatSize}" BorderThickness="0" Background="Transparent"
           Style="{StaticResource Edit}" TextChanged="PromptChanged" PreviewKeyDown="PromptKey"/>
        </Grid>
-       <DockPanel LastChildFill="False">
-        <Button x:Name="Send" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Send   ↑" Click="SendClick" MinWidth="86"/>
-        <Button x:Name="Ask" DockPanel.Dock="Right" Content="Ask Codex ↗" Click="CloudClick" Margin="0,0,8,0" ToolTip="Review the current text before sharing it with Codex"/>
+       <Border x:Name="AudioBar" Visibility="Collapsed" Background="{DynamicResource Tint}" Padding="12,6" CornerRadius="9">
+        <DockPanel>
+         <Button x:Name="StopAudio" DockPanel.Dock="Right" Content="Stop" Click="EndAudio" ToolTip="Stop (Esc)"/>
+         <Button x:Name="FinishDictation" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Done" Click="FinishSpeech" Visibility="Collapsed" Margin="0,0,6,0"/>
+         <Path Stroke="{DynamicResource Blue}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+           VerticalAlignment="Center" Margin="0,0,12,0" Data="M1,7 V13 M6,3 V17 M11,0 V20 M16,5 V15 M21,8 V12"/>
+         <TextBlock x:Name="AudioStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Blue}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+       </Border>
+       <DockPanel x:Name="ComposeActions">
+        <Button x:Name="Send" VerticalAlignment="Bottom" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Send   ↑" Click="SendClick" MinWidth="86"/>
+        <Button x:Name="Ask" VerticalAlignment="Bottom" DockPanel.Dock="Right" Content="Ask Codex ↗" Click="CloudClick" Margin="0,0,8,0" ToolTip="Review the current text before sharing it with Codex"/>
+        <WrapPanel>
         <Button x:Name="AttachButton" Padding="6,7" Click="Attach" Content="＋   Image" ToolTip="Choose a PNG or JPEG for Qwen Vision"/>
-        <Button x:Name="ThreadButton" Click="BrowseArchive" Content="＋   Chat" ToolTip="Reference a conversation from the local archive"/>
-        <Button x:Name="FileButton" Click="AttachFile" Content="＋   File" ToolTip="Choose files from this chat’s folder"/>
+        <Button x:Name="ThreadButton" Padding="6,7" Click="BrowseArchive" Content="＋   Chat" ToolTip="Reference a conversation from the local archive"/>
+        <Button x:Name="FileButton" Padding="6,7" Click="AttachFile" Content="＋   File" ToolTip="Choose files from this chat’s folder"/>
+        <Button x:Name="DictateButton" Click="Dictate" Padding="9,7" ToolTip="Add speech to your draft (Ctrl+Shift+D)" AutomationProperties.Name="Dictate">
+         <StackPanel Orientation="Horizontal">
+          <Path Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,7,0" Data="M4,4 A3,3 0 0 1 10,4 V8 A3,3 0 0 1 4,8 Z M1,8 A6,6 0 0 0 13,8 M7,14 V17 M4,17 H10"/>
+          <TextBlock Text="Dictate"/>
+         </StackPanel>
+        </Button>
+        <Button x:Name="VoiceButton" Click="VoiceChat" Padding="10,7" ToolTip="Send spoken turns locally and listen to replies (Ctrl+Shift+V)" AutomationProperties.Name="Voice chat" Foreground="{DynamicResource Blue}" Background="{DynamicResource Tint}">
+         <StackPanel Orientation="Horizontal">
+          <Path Stroke="{DynamicResource Blue}" StrokeThickness="1.8" VerticalAlignment="Center" Margin="0,0,7,0" Data="M1,5 V11 M5,2 V14 M9,0 V16 M13,4 V12 M17,6 V10"/>
+          <TextBlock Text="Voice chat"/>
+         </StackPanel>
+        </Button>
+        </WrapPanel>
        </DockPanel>
       </StackPanel>
      </Border>

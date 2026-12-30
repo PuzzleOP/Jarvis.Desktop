@@ -20,7 +20,8 @@ public sealed partial class Library
         return r.Read()?new Appearance((ColorMode)r.GetInt32(0),(Accent)r.GetInt32(1),r.GetInt32(2),r.GetBoolean(3)).Validated():new();
     }
 
-    public void SaveAppearance(Appearance settings)
+    public void SaveAppearance(Appearance settings)=>SaveAppearance(settings,null);
+    void SaveAppearance(Appearance settings,Microsoft.Data.Sqlite.SqliteTransaction? transaction)
     {
         var value=settings.Validated();
         using var cmd=Command("""
@@ -28,6 +29,7 @@ public sealed partial class Library
             ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,accent=excluded.accent,
                 text_size=excluded.text_size,compact=excluded.compact
             """,(int)value.Mode,(int)value.Accent,value.TextSize,value.Compact);
+        cmd.Transaction=transaction;
         cmd.ExecuteNonQuery();
     }
 }

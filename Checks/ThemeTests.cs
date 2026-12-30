@@ -10,7 +10,7 @@ internal static partial class Program
 {
     static void CheckAppearance(MainWindow owner,Library db,Action pump)
     {
-        AppearanceWindow Create()=>new(db){Owner=owner,ShowInTaskbar=false,ShowActivated=false,
+        SettingsWindow Create()=>new(db){Owner=owner,ShowInTaskbar=false,ShowActivated=false,
             WindowStartupLocation=WindowStartupLocation.Manual,Left=-20000,Top=-20000};
         static void Choose(Window editor,string group,object option)=>
             ((Panel)editor.FindName(group)).Children.OfType<RadioButton>().Single(o=>Equals(o.Tag,option)).IsChecked=true;

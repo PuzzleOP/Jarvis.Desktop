@@ -6,16 +6,22 @@ using System.Windows.Shapes;
 
 namespace Jarvis.Desktop;
 
-public partial class AppearanceWindow : Window
+public partial class SettingsWindow : Window
 {
     readonly Library db;
     readonly Appearance original;
     Appearance current;
     bool committed;
     bool loading;
-    public AppearanceWindow(Library storage)
+    readonly IDesktopSpeech speech;
+    DesktopOptions options;
+    CancellationTokenSource? sample;
+    bool devicesLoaded;
+    public SettingsWindow(Library storage,IDesktopSpeech? audio=null,DesktopOptions? initial=null)
     {
         db=storage;
+        speech=audio??new WindowsSpeech();
+        options=initial??db.ReadOptions();
         original=current=db.ReadAppearance();
         InitializeComponent();
         foreach(var mode in Enum.GetValues<ColorMode>())
@@ -34,8 +40,10 @@ public partial class AppearanceWindow : Window
             Add(Sizes,size,size.ToString(),LabelText(size.ToString()),()=>current=current with {TextSize=size});
         Add(Spacing,false,"Roomy",LabelText("Roomy"),()=>current=current with {Compact=false});
         Add(Spacing,true,"Compact",LabelText("Compact"),()=>current=current with {Compact=true});
+        foreach(var (rate,label) in new[]{(-4,"Slowest"),(-2,"Slower"),(0,"Normal"),(2,"Faster"),(4,"Fastest")})
+            Add(Speeds,rate,label,LabelText(label),()=>options=options with {Rate=rate});
         UpdateSelection();
-        Closed+=(_,_)=>{if(!committed)Theme.Apply(original);};
+        Closed+=(_,_)=>{sample?.Cancel();if(!committed)Theme.Apply(original);};
     }
     static TextBlock LabelText(string text)=>new(){Text=text,TextAlignment=TextAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
     void Add(Panel group,object tag,string label,FrameworkElement content,Action select)
@@ -60,6 +68,10 @@ public partial class AppearanceWindow : Window
         Mark(Swatches,current.Accent);
         Mark(Sizes,current.TextSize);
         Mark(Spacing,current.Compact);
+        Mark(Speeds,options.Rate);
+        MaxGpu.IsChecked=options.MaxGpu;
+        ReadReplies.IsChecked=options.ReadReplies;
+        if(devicesLoaded)SelectDevices();
         loading=false;
         Theme.Apply(current);
     }
@@ -91,10 +103,70 @@ public partial class AppearanceWindow : Window
         panel.Children.Add(caption);
         return panel;
     }
-    void Reset(object sender,RoutedEventArgs e){current=new();UpdateSelection();}
+    void SwitchPage(object sender,RoutedEventArgs e)
+    {
+        if(LookPage==null)return;
+        sample?.Cancel();
+        LookPage.Visibility=sender==LookTab?Visibility.Visible:Visibility.Collapsed;
+        VoicePage.Visibility=sender==VoiceTab?Visibility.Visible:Visibility.Collapsed;
+        PerformancePage.Visibility=sender==PerformanceTab?Visibility.Visible:Visibility.Collapsed;
+        PageScroll.ScrollToTop();
+        if(sender!=VoiceTab||devicesLoaded)return;
+        bool Load(ComboBox box,Func<string[]> get,string missing)
+        {
+            string[] items;
+            try {items=get();} catch(Exception){items=[];}
+            box.IsEnabled=items.Length>0;
+            box.ItemsSource=items.Length>0?items:[missing];
+            return box.IsEnabled;
+        }
+        var canListen=Load(Recognizer,speech.Recognizers,"No Windows speech language available");
+        ListenSample.IsEnabled=ReadReplies.IsEnabled=Load(Speaker,speech.Speakers,"No Windows speaking voice available");
+        if(!canListen||!ListenSample.IsEnabled)
+            DeviceError("Install a speech language and voice in Windows Settings, then reopen Jarvis settings.");
+        devicesLoaded=true;
+        SelectDevices();
+    }
+    void SelectDevices()
+    {
+        static void Select(ComboBox box,string value)=>box.SelectedIndex=Math.Max(0,box.Items.IndexOf(value));
+        Select(Recognizer,options.Recognizer);
+        Select(Speaker,options.Speaker);
+    }
+    DesktopOptions SelectedOptions()=>options with
+    {
+        Recognizer=devicesLoaded&&Recognizer.IsEnabled?(string)Recognizer.SelectedItem:options.Recognizer,
+        Speaker=devicesLoaded&&Speaker.IsEnabled?(string)Speaker.SelectedItem:options.Speaker,
+        ReadReplies=ReadReplies.IsChecked==true,
+        MaxGpu=MaxGpu.IsChecked==true
+    };
+    void DeviceError(string message)
+    {
+        DeviceNotice.Text=message;
+        DeviceNotice.Visibility=Visibility.Visible;
+    }
+    async void TestVoice(object sender,RoutedEventArgs e)
+    {
+        if(sample!=null){sample.Cancel();return;}
+        using var source=new CancellationTokenSource();
+        sample=source;
+        ListenSample.Content="Stop";
+        try {await speech.Speak(SelectedOptions(),"Hello, I'm Jarvis. This is how I will sound.",source.Token);}
+        catch(OperationCanceledException){}
+        catch(Exception){DeviceError("Could not play the sample. Check your Windows output device and selected voice.");}
+        finally {sample=null;ListenSample.Content="Test voice";}
+    }
+    void Reset(object sender,RoutedEventArgs e)
+    {
+        sample?.Cancel();
+        if(VoiceTab.IsChecked==true)options=new(MaxGpu:MaxGpu.IsChecked==true);
+        else if(PerformanceTab.IsChecked==true){MaxGpu.IsChecked=false;return;}
+        else {current=new();options=SelectedOptions();}
+        UpdateSelection();
+    }
     void Save(object sender,RoutedEventArgs e)
     {
-        try {db.SaveAppearance(current);committed=true;DialogResult=true;}
-        catch(Exception ex){MessageBox.Show(this,ex.Message,"Could not save appearance");}
+        try {db.SaveSettings(current,SelectedOptions());committed=true;DialogResult=true;}
+        catch(Exception ex){MessageBox.Show(this,ex.Message,"Could not save settings");}
     }
 }

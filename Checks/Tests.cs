@@ -254,6 +254,7 @@ internal static partial class Program
         Check(db.Conversations().Count==1 && Find<TextBox>("Prompt").Text=="" && fake.Calls==1,"Send from the WPF composer and persist a turn");
         Capture("chat");
         CheckAppearance(window,db,Pump);
+        VoiceChecks(dir,Pump);
         Click("NewButton");Pump();
         Check(Find<StackPanel>("Welcome").IsVisible,"New conversation");
         Find<ListBox>("Chats").SelectedIndex=0;

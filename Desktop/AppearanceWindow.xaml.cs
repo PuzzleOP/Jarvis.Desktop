@@ -1,0 +1,100 @@
+using Jarvis.Core;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+
+namespace Jarvis.Desktop;
+
+public partial class AppearanceWindow : Window
+{
+    readonly Library db;
+    readonly Appearance original;
+    Appearance current;
+    bool committed;
+    bool loading;
+    public AppearanceWindow(Library storage)
+    {
+        db=storage;
+        original=current=db.ReadAppearance();
+        InitializeComponent();
+        foreach(var mode in Enum.GetValues<ColorMode>())
+        {
+            var label=mode==ColorMode.System?"Follow Windows":mode.ToString();
+            Add(Modes,mode,label,Miniature(mode,label),()=>current=current with {Mode=mode});
+        }
+        foreach(var accent in Enum.GetValues<Accent>())
+        {
+            var panel=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};
+            panel.Children.Add(new Ellipse{Width=17,Height=17,Fill=Theme.Swatch(accent),Margin=new Thickness(0,0,6,0)});
+            panel.Children.Add(new TextBlock{Text=accent.ToString(),VerticalAlignment=VerticalAlignment.Center});
+            Add(Swatches,accent,accent.ToString(),panel,()=>current=current with {Accent=accent});
+        }
+        foreach(int size in new[]{14,16,18,20})
+            Add(Sizes,size,size.ToString(),LabelText(size.ToString()),()=>current=current with {TextSize=size});
+        Add(Spacing,false,"Roomy",LabelText("Roomy"),()=>current=current with {Compact=false});
+        Add(Spacing,true,"Compact",LabelText("Compact"),()=>current=current with {Compact=true});
+        UpdateSelection();
+        Closed+=(_,_)=>{if(!committed)Theme.Apply(original);};
+    }
+    static TextBlock LabelText(string text)=>new(){Text=text,TextAlignment=TextAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+    void Add(Panel group,object tag,string label,FrameworkElement content,Action select)
+    {
+        var choice=new RadioButton{Content=content,Style=(Style)FindResource("Choice"),Tag=tag,GroupName=group.Name};
+        System.Windows.Automation.AutomationProperties.SetName(choice,label);
+        choice.Checked+=(_,_)=>{
+            if(loading)return;
+            select();
+            Theme.Apply(current);
+        };
+        group.Children.Add(choice);
+    }
+    void UpdateSelection()
+    {
+        loading=true;
+        void Mark(Panel group,object tag)
+        {
+            foreach(RadioButton option in group.Children)option.IsChecked=Equals(option.Tag,tag);
+        }
+        Mark(Modes,current.Mode);
+        Mark(Swatches,current.Accent);
+        Mark(Sizes,current.TextSize);
+        Mark(Spacing,current.Compact);
+        loading=false;
+        Theme.Apply(current);
+    }
+    static StackPanel Miniature(ColorMode mode,string label)
+    {
+        var panel=new StackPanel();
+        bool light=mode==ColorMode.Light;
+        bool split=mode==ColorMode.System;
+        bool navy=mode==ColorMode.Midnight;
+        var bg=Theme.Brush(light?"FAFCFF":navy?"0D1423":"191A21");
+        var side=Theme.Brush(light||split?"E2E8F3":navy?"25344F":"313341");
+        var ink=Theme.Brush(light?"7E8BA1":"79859F");
+        var grid=new Grid{Height=65,ClipToBounds=true};
+        grid.ColumnDefinitions.Add(new(){Width=new GridLength(split?0.5:0.28,GridUnitType.Star)});
+        grid.ColumnDefinitions.Add(new(){Width=new GridLength(split?0.5:0.72,GridUnitType.Star)});
+        grid.Children.Add(new Border{Background=side,CornerRadius=new CornerRadius(5,0,0,5)});
+        var canvas=new Border{Background=bg,CornerRadius=new CornerRadius(0,5,5,0)};
+        Grid.SetColumn(canvas,1);grid.Children.Add(canvas);
+        var stack=new StackPanel{Margin=new Thickness(8,10,8,0)};
+        var reply=new Border{Height=10,Width=42,HorizontalAlignment=HorizontalAlignment.Right,CornerRadius=new CornerRadius(4)};
+        reply.SetResourceReference(Border.BackgroundProperty,"Solid");
+        stack.Children.Add(reply);
+        foreach(double width in new[]{48d,34d})stack.Children.Add(new Border{Width=width,Height=4,CornerRadius=new CornerRadius(2),Margin=new Thickness(0,6,0,0),Background=ink,HorizontalAlignment=HorizontalAlignment.Left});
+        stack.Children.Add(new Border{Height=9,Margin=new Thickness(0,6,0,0),CornerRadius=new CornerRadius(3),BorderBrush=ink,BorderThickness=new Thickness(1)});
+        Grid.SetColumn(stack,1);grid.Children.Add(stack);
+        panel.Children.Add(grid);
+        var caption=LabelText(label);
+        caption.Margin=new Thickness(0,7,0,2);
+        panel.Children.Add(caption);
+        return panel;
+    }
+    void Reset(object sender,RoutedEventArgs e){current=new();UpdateSelection();}
+    void Save(object sender,RoutedEventArgs e)
+    {
+        try {db.SaveAppearance(current);committed=true;DialogResult=true;}
+        catch(Exception ex){MessageBox.Show(this,ex.Message,"Could not save appearance");}
+    }
+}

@@ -29,6 +29,9 @@ public sealed partial class Library : IDisposable
                 chat INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
                 model TEXT NOT NULL,prompt TEXT NOT NULL,answer TEXT NOT NULL,image BLOB,stats TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS by_chat ON turns(chat,id);
+            CREATE TABLE IF NOT EXISTS appearance(
+                id INTEGER PRIMARY KEY CHECK(id=1),mode INTEGER NOT NULL,accent INTEGER NOT NULL,
+                text_size INTEGER NOT NULL,compact INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS restart_drafts(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, has_input INTEGER NOT NULL, state TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS file_projects(

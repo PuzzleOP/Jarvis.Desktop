@@ -5,7 +5,7 @@
  <DockPanel Margin="25,20">
   <StackPanel DockPanel.Dock="Top">
    <TextBlock Text="Review new file" FontSize="23" FontWeight="SemiBold"/>
-   <TextBlock x:Name="Where" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,13"/>
+   <TextBlock x:Name="Where" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,5,0,13"/>
    <DockPanel>
     <Button Content="Browse…" DockPanel.Dock="Right" Style="{StaticResource Outline}" Click="Choose" Margin="10,0,0,0"/>
     <TextBox x:Name="Filename" AutomationProperties.Name="File name" Style="{StaticResource Edit}" Padding="9,7" TextWrapping="NoWrap" AcceptsReturn="False" VerticalScrollBarVisibility="Disabled"/>
@@ -20,7 +20,7 @@
    </DockPanel>
   </StackPanel>
   <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-   <TextBlock x:Name="Error" Foreground="Firebrick" TextWrapping="Wrap"/>
+   <TextBlock x:Name="Error" Foreground="{DynamicResource Danger}" TextWrapping="Wrap"/>
    <DockPanel Margin="0,6,0,0">
     <Button Content="Create file" Click="Save" x:Name="CreateButton" Style="{StaticResource Primary}" DockPanel.Dock="Right"/>
     <Button Content="Cancel" IsCancel="True" DockPanel.Dock="Right" Margin="0,0,8,0"/>

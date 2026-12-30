@@ -4,9 +4,9 @@
  Title="Jarvis" Icon="{StaticResource Mark}" Width="1150" Height="774" MinWidth="870" MinHeight="610"
  Style="{StaticResource {x:Type Window}}"
  WindowStartupLocation="CenterScreen" Loaded="OnReady" Closed="OnClosed" PreviewKeyDown="Shortcut">
- <Grid Background="#FDFEFF">
+ <Grid Background="{DynamicResource Canvas}">
   <Grid.ColumnDefinitions><ColumnDefinition Width="244"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Background="#F0F3F8" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+  <Border Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
    <DockPanel Margin="15,20,15,15">
     <StackPanel DockPanel.Dock="Top">
      <StackPanel Orientation="Horizontal" Margin="6,0,0,25">
@@ -20,21 +20,25 @@
      <TextBlock Text="RECENT CHATS" FontWeight="SemiBold" Style="{StaticResource Caption}" Margin="8,28,0,9"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom">
-     <CheckBox x:Name="MaxGpu" Margin="10,3,0,5" Content="Max GPU for Coder" FontSize="13" Foreground="{StaticResource Muted}"
+     <CheckBox x:Name="MaxGpu" Margin="10,3,0,5" Content="Max GPU for Coder" FontSize="13" Foreground="{DynamicResource Muted}"
         ToolTip="Off uses 31 GPU layers for faster loading. On lets Ollama choose and may use almost all VRAM."/>
+     <Button x:Name="AppearanceButton" Click="ChangeAppearance" HorizontalContentAlignment="Stretch" Padding="9,10" ToolTip="Theme, accent, chat size and spacing">
+      <DockPanel><TextBlock x:Name="ThemeLabel" Text="{DynamicResource ModeLabel}" DockPanel.Dock="Right" Foreground="{DynamicResource Blue}"/>
+       <TextBlock Text="Appearance"/></DockPanel>
+     </Button>
      <Button x:Name="ArchiveButton" Click="BrowseArchive" HorizontalContentAlignment="Stretch" Padding="9,10" ToolTip="Search older chats and reference them locally">
-      <DockPanel><TextBlock DockPanel.Dock="Right" Foreground="{StaticResource Blue}" Text="Browse"/>
+      <DockPanel><TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Blue}" Text="Browse"/>
        <TextBlock Text="Chat archive"/></DockPanel>
      </Button>
      <Button x:Name="MemoryButton" Click="Personalize" HorizontalContentAlignment="Stretch" Padding="9,10" ToolTip="Edit the profile used in all local chats">
-      <DockPanel><TextBlock x:Name="MemoryStatus" DockPanel.Dock="Right" Foreground="{StaticResource Blue}" Text="Set up"/>
+      <DockPanel><TextBlock x:Name="MemoryStatus" DockPanel.Dock="Right" Foreground="{DynamicResource Blue}" Text="Set up"/>
        <TextBlock Text="Personal memory"/></DockPanel>
      </Button>
      <Button x:Name="LibraryButton" Click="OpenExamples" HorizontalContentAlignment="Stretch" Padding="9,12">
-      <DockPanel><TextBlock Text="0" x:Name="ExampleCount" DockPanel.Dock="Right" Foreground="{StaticResource Blue}"/>
+      <DockPanel><TextBlock Text="0" x:Name="ExampleCount" DockPanel.Dock="Right" Foreground="{DynamicResource Blue}"/>
        <TextBlock Text="Reviewed examples"/></DockPanel>
      </Button>
-     <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,4,0,0">
+     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,4,0,0">
       <Button x:Name="Refresh" Click="RefreshClick" HorizontalContentAlignment="Left" ToolTip="Check Ollama again">
        <StackPanel Orientation="Horizontal">
         <Ellipse x:Name="Dot" Width="8" Height="8" Fill="Gray" Margin="0,0,9,0"/>
@@ -53,7 +57,7 @@
         <Setter Property="Template">
          <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-           <Border x:Name="Card" PreviewMouseRightButtonDown="KeepDraft" Padding="10,10" CornerRadius="7" Margin="0,1" Background="Transparent">
+           <Border x:Name="Card" PreviewMouseRightButtonDown="KeepDraft" Padding="{DynamicResource ChatItemPadding}" CornerRadius="7" Margin="0,1" Background="Transparent">
             <Border.ContextMenu>
              <ContextMenu>
               <MenuItem Header="Copy thread reference" Click="CopyThread"/>
@@ -63,8 +67,8 @@
             <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="13" ToolTip="{Binding Title}"/>
            </Border>
            <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="#E5EAF2"/></Trigger>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Card" Property="Background" Value="#DCE5FC"/><Setter Property="Foreground" Value="#2545AC"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Card" Property="Background" Value="{DynamicResource Tint}"/><Setter Property="Foreground" Value="{DynamicResource Blue}"/></Trigger>
            </ControlTemplate.Triggers>
           </ControlTemplate>
          </Setter.Value>
@@ -77,10 +81,10 @@
   </Border>
   <Grid Grid.Column="1">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-   <Border BorderBrush="#E7EBF1" BorderThickness="0,0,0,1" Padding="24,15">
+   <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="24,15">
     <DockPanel>
      <Button DockPanel.Dock="Right" x:Name="DeleteButton" Click="DeleteChat" Content="Delete chat" Visibility="Collapsed" Margin="8,0,0,0"/>
-     <Border DockPanel.Dock="Left" Background="#EFF2F7" CornerRadius="9" Padding="3">
+     <Border DockPanel.Dock="Left" Background="{DynamicResource Inset}" CornerRadius="9" Padding="3">
       <StackPanel Orientation="Horizontal" x:Name="Mode">
        <RadioButton x:Name="Code" Content="Qwen Coder  30B" IsChecked="True" Style="{StaticResource Model}" Checked="ModeChanged"/>
        <RadioButton x:Name="Vision" Content="Qwen Vision  8B" Style="{StaticResource Model}" Checked="ModeChanged"/>
@@ -92,7 +96,7 @@
     </DockPanel>
    </Border>
    <ScrollViewer x:Name="Scroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-    <StackPanel x:Name="Messages" Margin="34,12,34,12" MaxWidth="820"/>
+    <StackPanel x:Name="Messages" Margin="34,12,34,12" MaxWidth="{DynamicResource ChatWidth}"/>
    </ScrollViewer>
    <StackPanel x:Name="Welcome" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20,8">
     <Image Source="{StaticResource Mark}" Width="50" Height="50" HorizontalAlignment="Center"/>
@@ -104,10 +108,10 @@
      <Button Style="{StaticResource Outline}" Margin="4" Content="Inspect a screenshot" Click="Attach"/>
     </WrapPanel>
    </StackPanel>
-   <Grid Grid.Row="2" Margin="30,6,30,14" MaxWidth="820">
+   <Grid Grid.Row="2" Margin="30,6,30,14" MaxWidth="{DynamicResource ChatWidth}">
     <StackPanel>
      <TextBlock x:Name="Notice" TextWrapping="Wrap" Margin="4,0,4,9" Visibility="Collapsed" Style="{StaticResource Caption}" AutomationProperties.LiveSetting="Polite"/>
-     <Border x:Name="Composer" CornerRadius="15" BorderBrush="#CFD7E6" BorderThickness="1" Background="White" Padding="12">
+     <Border x:Name="Composer" CornerRadius="15" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Background="{DynamicResource Surface}" Padding="12">
       <StackPanel>
        <StackPanel x:Name="Attachment" Orientation="Horizontal" Visibility="Collapsed" Margin="6,0,0,8">
         <Image x:Name="Preview" Width="56" Height="44" Stretch="Uniform"/>
@@ -115,8 +119,8 @@
         <Button Content="Remove" Click="Detach" x:Name="RemoveButton"/>
        </StackPanel>
        <Grid>
-        <TextBlock x:Name="Hint" Text="Message Jarvis…" Margin="7,4" Foreground="#708096" IsHitTestVisible="False"/>
-        <TextBox x:Name="Prompt" AutomationProperties.Name="Message Jarvis" MinHeight="61" MaxHeight="145" Padding="4,3" FontSize="15" BorderThickness="0" Background="Transparent"
+        <TextBlock x:Name="Hint" Text="Message Jarvis…" Margin="7,4" Foreground="{DynamicResource Faint}" IsHitTestVisible="False"/>
+        <TextBox x:Name="Prompt" AutomationProperties.Name="Message Jarvis" MinHeight="61" MaxHeight="145" Padding="4,3" FontSize="{DynamicResource ChatSize}" BorderThickness="0" Background="Transparent"
           Style="{StaticResource Edit}" TextChanged="PromptChanged" PreviewKeyDown="PromptKey"/>
        </Grid>
        <DockPanel LastChildFill="False">

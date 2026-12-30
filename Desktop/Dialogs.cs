@@ -74,7 +74,7 @@ internal static class Dialogs
         Add(body,Text("Reviewed examples",23),Dock.Top);
         Add(body,Text("Select reviewed text pairs to export for training. Deleting a chat leaves its reviewed examples here. Exported files are plain text."),Dock.Top);
         var list=new ListBox { SelectionMode=SelectionMode.Multiple, DisplayMemberPath="Title", Height=155,
-            BorderBrush=Brushes.LightGray, ItemsSource=db.Examples() };
+            ItemsSource=db.Examples() };
         Add(body,list,Dock.Top);
         var buttons=new StackPanel { Orientation=Orientation.Horizontal, HorizontalAlignment=HorizontalAlignment.Right, Margin=new Thickness(0,16,0,0) };
         Add(body,buttons,Dock.Bottom);

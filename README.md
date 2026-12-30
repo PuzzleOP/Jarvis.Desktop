@@ -16,6 +16,10 @@ Model downloads are large. Check available disk space, RAM and GPU memory. To wo
 
 **Local data is unencrypted.** Chat text, screenshots, profile exports and training files can contain personal data. Keep exports outside the repository. Never share an archive or commit a populated database.
 
+## Appearance
+
+Choose **Appearance** in the sidebar. Dark is the default. Light, Midnight and Follow Windows are also available. Pick an accent color, adjust chat and code text size, or use Compact for less space between messages. Changes preview immediately across open windows. **Save appearance** stores your choices in the local database. **Cancel** reverts the preview. **Reset defaults** previews the original choices. Windows file pickers and system message boxes use operating system settings.
+
 ## Working with local files
 
 1. Choose **Project folder** in the top bar, then **Choose folder**. Leave the default scope for only this chat, or check **Save as a reusable project** and enter a name. Select that project in other chats to reuse its folder and permissions. New chats start disconnected.

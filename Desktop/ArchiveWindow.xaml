@@ -11,7 +11,7 @@
     <Button DockPanel.Dock="Right" x:Name="Import" Click="ImportExport" Content="Import ChatGPT export" Style="{StaticResource Outline}" ToolTip="Read conversations from a local ZIP or JSON export"/>
     <TextBlock Text="Chat archive" FontSize="24" FontWeight="SemiBold"/>
    </DockPanel>
-   <TextBlock Foreground="{StaticResource Muted}" Margin="0,5,0,16" TextWrapping="Wrap"
+   <TextBlock Foreground="{DynamicResource Muted}" Margin="0,5,0,16" TextWrapping="Wrap"
       Text="Choose a chat to reference in your draft. Jarvis reads text locally and picks relevant excerpts from long chats."/>
   </StackPanel>
   <DockPanel Grid.Row="1" Margin="0,0,0,13">
@@ -19,12 +19,12 @@
    <CheckBox DockPanel.Dock="Right" x:Name="Deep" Content="Search messages" VerticalAlignment="Center" Margin="12,0,3,0"/>
    <Grid>
     <TextBox x:Name="Search" Style="{StaticResource Edit}" VerticalScrollBarVisibility="Disabled" TextWrapping="NoWrap" AcceptsReturn="False" Padding="9,7" AutomationProperties.Name="Search chats"/>
-    <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Margin="12,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Text="Find a title, project or thread ID"/>
+    <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Margin="12,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Text="Find a title, project or thread ID"/>
    </Grid>
   </DockPanel>
   <Grid Grid.Row="2">
    <Grid.ColumnDefinitions><ColumnDefinition Width="0.86*"/><ColumnDefinition Width="1.45*"/></Grid.ColumnDefinitions>
-   <Border Background="#F1F4FA" CornerRadius="10" Padding="7">
+   <Border Background="{DynamicResource Inset}" CornerRadius="10" Padding="7">
     <ListBox x:Name="Results" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
         ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="PreviewChat">
      <ListBox.ItemTemplate>
@@ -50,7 +50,7 @@
      <Button DockPanel.Dock="Left" x:Name="Previous" Content="‹  Previous" Click="PreviousPage"/>
      <TextBlock x:Name="PageLabel" Style="{StaticResource Caption}" TextAlignment="Center" VerticalAlignment="Center"/>
     </DockPanel>
-    <TextBox x:Name="Transcript" Style="{StaticResource Edit}" IsReadOnly="True" SelectionBrush="#93B3FF" BorderThickness="0" Padding="0,4,8,6" Background="Transparent" AutomationProperties.Name="Chat preview"/>
+    <TextBox x:Name="Transcript" Style="{StaticResource Edit}" IsReadOnly="True" SelectionBrush="{DynamicResource Blue}" BorderThickness="0" Padding="0,4,8,6" Background="Transparent" AutomationProperties.Name="Chat preview"/>
    </DockPanel>
   </Grid>
   <DockPanel Grid.Row="3" Margin="0,17,0,0">

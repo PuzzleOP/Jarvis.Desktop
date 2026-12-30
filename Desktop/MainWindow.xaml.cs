@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     {
         db=storage;
         local=engine;
+        Theme.Apply(db.ReadAppearance());
         InitializeComponent();
         LoadChats();
         UpdateMemory();
@@ -109,7 +110,7 @@ public partial class MainWindow : Window
     {
         Notice.Visibility=string.IsNullOrEmpty(message)?Visibility.Collapsed:Visibility.Visible;
         Notice.Text=message;
-        Notice.Foreground=error?Brushes.Firebrick:(Brush)FindResource("Muted");
+        Notice.SetResourceReference(TextBlock.ForegroundProperty,error?"Danger":"Muted");
     }
 
     async Task CheckServer(bool retry=false)
@@ -122,7 +123,7 @@ public partial class MainWindow : Window
             var models=await local.Models(timeout.Token);
             online=true;
             Connection.Text="Ollama connected";
-            Dot.Fill=Brushes.SeaGreen;
+            Dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"Online");
             Refresh.ToolTip="Check local models again";
             if(!models.Contains(Model)) ShowNotice("The selected model is missing in Ollama.",true);
             else if(retry) ShowNotice("Connected to local Ollama.");
@@ -171,7 +172,7 @@ public partial class MainWindow : Window
         Mode.IsEnabled=Ask.IsEnabled=AttachButton.IsEnabled=RemoveButton.IsEnabled=NewButton.IsEnabled=
             Chats.IsEnabled=DeleteButton.IsEnabled=LibraryButton.IsEnabled=Refresh.IsEnabled=!busy;
         Prompt.IsReadOnly=busy;
-        MemoryButton.IsEnabled=ArchiveButton.IsEnabled=ThreadButton.IsEnabled=!busy;
+        AppearanceButton.IsEnabled=MemoryButton.IsEnabled=ArchiveButton.IsEnabled=ThreadButton.IsEnabled=!busy;
         FolderButton.IsEnabled=FileButton.IsEnabled=!busy;
         FolderLabel.Text=folder==null?"＋   Project folder":folder.Label+"  ▾";
         FolderButton.ToolTip=folder==null?"Choose a folder for this chat or select a saved project":folder.Root+"\n"+folder.Mode;
@@ -338,6 +339,11 @@ public partial class MainWindow : Window
         MemoryStatus.Text=profile.IsEmpty?"Set up":"Edit";
         Greeting.Text=profile.Name.Length is >0 and <=22 ? $"Hello, {profile.Name}" : "What are we working on?";
     }
+    void ChangeAppearance(object sender,RoutedEventArgs e)
+    {
+        new AppearanceWindow(db){Owner=this}.ShowDialog();
+        Prompt.Focus();
+    }
     void Personalize(object sender,RoutedEventArgs e)
     {
         if(new MemoryWindow(db){Owner=this}.ShowDialog()==true)
@@ -430,24 +436,35 @@ public partial class MainWindow : Window
         UpdateControls();
     }
 
-    TextBox DisplayText(string value,bool mono=false) => new()
+    TextBox DisplayText(string value,bool mono=false)
     {
-        Text=value, IsReadOnly=true, Background=Brushes.Transparent, BorderThickness=new Thickness(0),
-        Padding=new Thickness(0), FontSize=mono?14:15, TextWrapping=TextWrapping.Wrap, IsReadOnlyCaretVisible=true,
-        Foreground=(Brush)FindResource("Ink"),FontFamily=mono?new FontFamily("Cascadia Mono, Consolas"):FontFamily,
-        HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled
-    };
+        var box=new TextBox
+        {
+            Text=value, IsReadOnly=true, Background=Brushes.Transparent, BorderThickness=new Thickness(0),
+            Padding=new Thickness(0), TextWrapping=TextWrapping.Wrap, IsReadOnlyCaretVisible=true,
+            FontFamily=mono?new FontFamily("Cascadia Mono, Consolas"):FontFamily,
+            HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled
+        };
+        box.SetResourceReference(Control.ForegroundProperty,"Ink");
+        box.SetResourceReference(TextBox.CaretBrushProperty,"Ink");
+        box.SetResourceReference(Control.FontSizeProperty,mono?"CodeSize":"ChatSize");
+        return box;
+    }
     void AddUser(string value,byte[]? image)
     {
         var inner=new StackPanel();
         if(image!=null)inner.Children.Add(new Image {Source=Decode(image,260),MaxHeight=170,MaxWidth=260,Margin=new Thickness(0,0,0,8),HorizontalAlignment=HorizontalAlignment.Left});
         inner.Children.Add(DisplayText(value));
-        Messages.Children.Add(new Border {Background=new SolidColorBrush(Color.FromRgb(234,240,255)), CornerRadius=new CornerRadius(14,14,3,14),
-            Margin=new Thickness(48,17,0,19), Padding=new Thickness(14,11,14,11), HorizontalAlignment=HorizontalAlignment.Right,Child=inner});
+        var bubble=new Border {CornerRadius=new CornerRadius(14,14,3,14),HorizontalAlignment=HorizontalAlignment.Right,Child=inner};
+        bubble.SetResourceReference(Border.BackgroundProperty,"Tint");
+        bubble.SetResourceReference(FrameworkElement.MarginProperty,"UserMargin");
+        bubble.SetResourceReference(Border.PaddingProperty,"UserPadding");
+        Messages.Children.Add(bubble);
     }
     void AddReply(Turn turn)
     {
-        var pane=new StackPanel{Margin=new Thickness(0,0,0,8)};
+        var pane=new StackPanel();
+        pane.SetResourceReference(FrameworkElement.MarginProperty,"AssistantMargin");
         bool cloud=turn.Model==CodexBridge.Name;
         var heading=new StackPanel {Orientation=Orientation.Horizontal, Margin=new Thickness(0,0,0,8)};
         heading.Children.Add(new Image {Source=(ImageSource)FindResource("Mark"),Width=23,Height=23});
@@ -464,8 +481,10 @@ public partial class MainWindow : Window
                 string snippet=parts[i];
                 int newline=snippet.IndexOf('\n');
                 if(newline>=0 && newline<24 && !snippet[..newline].Contains(' '))snippet=snippet[(newline+1)..];
-                pane.Children.Add(new Border { Background=new SolidColorBrush(Color.FromRgb(241,244,249)), CornerRadius=new CornerRadius(8),
-                    Child=DisplayText(snippet.TrimEnd(),true), Padding=new Thickness(12),Margin=new Thickness(0,7,0,7) });
+                var block=new Border {CornerRadius=new CornerRadius(8),Child=DisplayText(snippet.TrimEnd(),true),
+                    Padding=new Thickness(12),Margin=new Thickness(0,7,0,7)};
+                block.SetResourceReference(Border.BackgroundProperty,"Inset");
+                pane.Children.Add(block);
             }
         }
         var actions=new WrapPanel {Margin=new Thickness(0,8,0,0)};
@@ -474,7 +493,8 @@ public partial class MainWindow : Window
         actions.Children.Add(copy);
         if(!cloud)
         {
-            var learn=new Button {Content="Learn from this",Foreground=(Brush)FindResource("Blue")};
+            var learn=new Button {Content="Learn from this"};
+            learn.SetResourceReference(Control.ForegroundProperty,"Blue");
             learn.Click+=(_,_)=>{
                 var pair=Dialogs.Review(this,turn.Prompt,turn.Answer);
                 if(pair is not {} approved)return;

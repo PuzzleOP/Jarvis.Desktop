@@ -4,18 +4,18 @@
  Width="654" Height="585" MinWidth="565" MinHeight="470" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
  <DockPanel Margin="26,22">
   <DockPanel DockPanel.Dock="Bottom" Margin="0,18,0,0" LastChildFill="False">
-   <Button Content="Disconnect" x:Name="Disconnect" Click="Detach" Foreground="#A3313B"/>
+   <Button Content="Disconnect" x:Name="Disconnect" Click="Detach" Foreground="{DynamicResource Danger}"/>
    <Button Content="Use folder" x:Name="Apply" Click="Save" Style="{StaticResource Primary}" DockPanel.Dock="Right"/>
    <Button Content="Cancel" IsCancel="True" DockPanel.Dock="Right" Margin="0,0,9,0"/>
   </DockPanel>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
    <StackPanel Margin="0,0,6,0">
     <TextBlock Text="Project and file access" FontSize="24" FontWeight="SemiBold"/>
-    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,5,0,16"
+    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,5,0,16"
        Text="Give this chat access to one local folder. New chats start with no access. Save a project to reuse its folder and permissions in other chats."/>
     <Label Content="Saved projects" Target="{Binding ElementName=Saved}" Padding="0,0,0,6" FontWeight="SemiBold"/>
     <DockPanel>
-     <Button Content="Forget project" DockPanel.Dock="Right" Foreground="#A3313B" Click="Forget" x:Name="ForgetButton" Margin="8,0,0,0"/>
+     <Button Content="Forget project" DockPanel.Dock="Right" Foreground="{DynamicResource Danger}" Click="Forget" x:Name="ForgetButton" Margin="8,0,0,0"/>
      <ComboBox x:Name="Saved" SelectionChanged="SelectProject" Padding="9,7"/>
     </DockPanel>
     <Label Content="Folder" Target="{Binding ElementName=Location}" FontWeight="SemiBold" Padding="0,14,0,6"/>
@@ -27,11 +27,11 @@
      <CheckBox Content="Save as a reusable project" x:Name="Reusable" Checked="ChangeScope" Unchecked="ChangeScope"/>
      <TextBox x:Name="ProjectName" MaxLength="80" AutomationProperties.Name="Project name" Margin="21,8,0,0" Padding="8,6" Visibility="Collapsed" Style="{StaticResource Edit}" TextWrapping="NoWrap" VerticalScrollBarVisibility="Disabled" AcceptsReturn="False"/>
      <CheckBox Content="Search for relevant files automatically" x:Name="Automatic" IsChecked="True" Margin="0,14,0,0"/>
-     <TextBlock Text="Turn off to read only files selected with + File. PDF and Word documents work best when picked directly." Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="21,4,0,0"/>
+     <TextBlock Text="Turn off to read only files selected with + File. PDF and Word documents work best when picked directly." Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="21,4,0,0"/>
      <CheckBox Content="Allow creating new files after review" x:Name="Creating" IsChecked="True" Margin="0,14,0,0"/>
     </StackPanel>
-    <Border Background="#EDF3FF" CornerRadius="9" Padding="12" Margin="0,17,0,0">
-     <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="#354875"
+    <Border Background="{DynamicResource Tint}" CornerRadius="9" Padding="12" Margin="0,17,0,0">
+     <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Ink}"
        Text="Choose a trusted folder. Local replies may quote its contents and remain in history. Ask Codex is disabled while connected. Jarvis cannot overwrite, delete or execute files."/>
     </Border>
    </StackPanel>

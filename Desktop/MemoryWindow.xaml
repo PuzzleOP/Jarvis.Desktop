@@ -6,7 +6,7 @@
   <Style TargetType="TabItem">
    <Setter Property="Padding" Value="11,8"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
-   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="TabItem">
@@ -14,15 +14,15 @@
        <ContentPresenter ContentSource="Header"/>
       </Border>
       <ControlTemplate.Triggers>
-       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="Background" Value="#F1F4FA"/></Trigger>
-       <Trigger Property="IsSelected" Value="True"><Setter TargetName="Chip" Property="Background" Value="#E7EEFF"/><Setter Property="Foreground" Value="#2148C8"/></Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="Background" Value="{DynamicResource Inset}"/></Trigger>
+       <Trigger Property="IsSelected" Value="True"><Setter TargetName="Chip" Property="Background" Value="{DynamicResource Tint}"/><Setter Property="Foreground" Value="{DynamicResource Blue}"/></Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
     </Setter.Value>
    </Setter>
   </Style>
  </Window.Resources>
- <Grid Margin="26,21,26,23" Background="#FDFEFF">
+ <Grid Margin="26,21,26,23" Background="{DynamicResource Canvas}">
   <Grid.RowDefinitions>
    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
    <RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
@@ -35,7 +35,7 @@
     </StackPanel>
     <TextBlock Text="Personal memory" FontSize="24" FontWeight="SemiBold"/>
    </DockPanel>
-   <TextBlock Text="Jarvis selects relevant notes for each local question. Put the most important facts first, one per line." TextWrapping="Wrap" Margin="0,7,0,2" Foreground="{StaticResource Muted}"/>
+   <TextBlock Text="Jarvis selects relevant notes for each local question. Put the most important facts first, one per line." TextWrapping="Wrap" Margin="0,7,0,2" Foreground="{DynamicResource Muted}"/>
   </StackPanel>
   <Label Grid.Row="1" Target="{Binding ElementName=UserName}" Content="What should Jarvis call you?" FontWeight="SemiBold" Padding="0,12,0,6"/>
   <TextBox Grid.Row="2" x:Name="UserName" Style="{StaticResource Edit}" AcceptsReturn="False" TextWrapping="NoWrap" VerticalScrollBarVisibility="Disabled" Padding="9,7"/>
@@ -52,12 +52,12 @@
   </TabControl>
   <StackPanel Grid.Row="4">
    <TextBlock x:Name="Count" HorizontalAlignment="Right" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
-   <Border CornerRadius="8" Background="#EDF3FF" Padding="12,10" Margin="0,9,0,15">
-    <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="#354875" Text="Type /remember followed by a fact to save it from chat. This profile stays on this PC, unencrypted. Leave out passwords and keys. Ask Codex does not receive it automatically."/>
+   <Border CornerRadius="8" Background="{DynamicResource Tint}" Padding="12,10" Margin="0,9,0,15">
+    <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Ink}" Text="Type /remember followed by a fact to save it from chat. This profile stays on this PC, unencrypted. Leave out passwords and keys. Ask Codex does not receive it automatically."/>
    </Border>
   </StackPanel>
   <DockPanel Grid.Row="5" LastChildFill="False">
-   <Button x:Name="Forget" Content="Clear memory" Click="Clear" Foreground="#A3313B"/>
+   <Button x:Name="Forget" Content="Clear memory" Click="Clear" Foreground="{DynamicResource Danger}"/>
    <Button x:Name="SaveButton" Content="Save memory" DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Save"/>
    <Button Content="Cancel" Margin="0,0,8,0" DockPanel.Dock="Right" IsCancel="True"/>
   </DockPanel>

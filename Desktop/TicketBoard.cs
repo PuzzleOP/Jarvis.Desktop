@@ -43,7 +43,7 @@ public partial class OfficeView
         DrawLanes();
     }
 
-    bool Resumable(OfficeJob j)=>!Busy&&demo==null&&j.Tickets.Count>0&&
+    bool Resumable(OfficeJob j)=>!Busy&&!InVoice&&demo==null&&j.Tickets.Count>0&&
         j.State is JobState.Planned or JobState.Stopped or JobState.Failed or JobState.Interrupted;
     void DrawLanes()
     {

@@ -33,7 +33,7 @@ public sealed class LocalModel : IDisposable
     }
 
     public async Task<Reply> Chat(string model, IReadOnlyList<Message> messages, Action<string> onText,
-        CancellationToken token, int limit = 1536, double temperature = 0.25, int coderLayers = 31, object? format = null)
+        CancellationToken token, int limit = 1536, double temperature = 0.25, int coderLayers = 31, object? format = null, bool officeText = false)
     {
         if (model is not (Coder or Vision)) throw new ArgumentException("Select a supported local model.");
         if (model != Vision && messages.Any(m => m.Image != null))
@@ -47,15 +47,19 @@ public sealed class LocalModel : IDisposable
                 images = m.Image is null ? null : new[] { Convert.ToBase64String(m.Image) } })
         };
         var requestBody=JsonSerializer.SerializeToNode(payload)!.AsObject();
-        // A text-only, schema-constrained plan can be completed directly. The vision chat
-        // template can otherwise consume the whole output budget before emitting JSON.
-        bool direct=model==Vision&&format!=null&&messages.All(m=>m.Image==null);
+        // The vision chat template may exhaust the output budget on office requests.
+        // Use constrained text completion for the office only. Chat and images keep their template.
+        bool direct=model==Vision&&(officeText||format!=null)&&messages.All(m=>m.Image==null);
+        bool quoted=direct&&format==null;
+        var encoded=new System.Text.StringBuilder();
         if(direct)
         {
             requestBody.Remove("messages");
             requestBody.Remove("think");
             requestBody["raw"]=true;
-            requestBody["prompt"]=string.Join("\n\n",messages.Select(m=>m.Content))+"\nJSON:";
+            string prompt=string.Join("\n\n",messages.Select(m=>m.Content));
+            if(quoted)format=new {type="string"};
+            requestBody["prompt"]=prompt+(quoted?"\nReturn your full answer as one JSON string.\nAnswer:":"\nJSON:");
         }
         if(format!=null)requestBody["format"]=JsonSerializer.SerializeToNode(format);
         using var request = new HttpRequestMessage(HttpMethod.Post, direct?"generate":"chat") { Content = JsonContent.Create(requestBody) };
@@ -79,6 +83,13 @@ public sealed class LocalModel : IDisposable
             string? fragment=direct
                 ? (item.TryGetProperty("response",out var value)?value.GetString():null)
                 : (item.TryGetProperty("message",out var msg)&&msg.TryGetProperty("content",out var content)?content.GetString():null);
+            if(quoted)
+            {
+                encoded.Append(fragment);
+                bool finished=item.TryGetProperty("done",out var final)&&final.GetBoolean();
+                string decoded=ReadVisibleString(encoded.ToString(),finished&&(!item.TryGetProperty("done_reason",out var why)||why.GetString()!="length"));
+                fragment=decoded.Length>text.Length?decoded[text.Length..]:null;
+            }
             if (fragment is { Length: > 0 } part)
             {
                 first ??= watch.Elapsed.TotalSeconds;
@@ -96,6 +107,22 @@ public sealed class LocalModel : IDisposable
                 item.TryGetProperty("done_reason", out var reason) && reason.GetString() == "length");
         }
         throw new EndOfStreamException("Ollama disconnected before the reply was complete.");
+    }
+    // A streamed token can end partway through a JSON escape or surrogate pair.
+    // Only emit a fully decodable prefix, then require a complete string on normal completion.
+    static string ReadVisibleString(string input,bool finished)
+    {
+        string raw=input.Trim();
+        if(raw.Length==0&&!finished)return "";
+        try
+        {
+            if(finished)return JsonSerializer.Deserialize<string>(raw)??"";
+            int slash=0;
+            for(int i=raw.Length-2;i>=0&&raw[i]=='\\';i--)slash++;
+            bool closed=raw.Length>=2&&raw[^1]=='"'&&slash%2==0;
+            return JsonSerializer.Deserialize<string>(closed?raw:input+"\"")??"";
+        }
+        catch(JsonException) when(!finished){return "";}
     }
     public void Dispose() => client.Dispose();
 }

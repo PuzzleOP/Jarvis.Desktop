@@ -7,7 +7,7 @@ using Jarvis.Desktop;
 
 internal static partial class Program
 {
-    static int VoiceRoundTrip()
+    static int VoiceRoundTrip(bool office=false)
     {
         using var input=new MemoryStream();
         using var output=new MemoryStream();
@@ -44,6 +44,35 @@ internal static partial class Program
             try
             {
                 window.Show();Pump();
+                if(office)
+                {
+                    ((Button)window.FindName("OfficeButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Pump();
+                    var room=((Grid)window.Content).Children.OfType<OfficeView>().Single();
+                    T Find<T>(string name) where T:FrameworkElement=>(T)room.FindName(name);
+                    Find<ComboBox>("ModelPicker").SelectedIndex=1;
+                    Find<CheckBox>("UseLead").IsChecked=false;
+                    foreach(var button in Find<Panel>("Roster").Children.OfType<Button>().Where((_,i)=>i!=1).ToArray())
+                        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Find<Button>("OfficeVoice").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while(!limit.IsCancellationRequested&&Find<TextBox>("Goal").IsReadOnly&&output.Length==0)
+                    {Thread.Sleep(20);Pump();}
+                    var job=db.Jobs(0).Single();
+                    Check(job.Crew==2&&job.Model==LocalModel.Vision&&job.State==JobState.Done,
+                        "Office speech reached the selected local teammate");
+                    Check(job.Goal.Contains("two plus two",StringComparison.OrdinalIgnoreCase)||job.Goal.Contains("2 + 2"),
+                        "Office speech recognized the spoken math question");
+                    var answer=job.Messages.Last().Text;
+                    Check(answer.Contains('4')||answer.Contains("four",StringComparison.OrdinalIgnoreCase),
+                        "The teammate answered the spoken question correctly");
+                    while(!limit.IsCancellationRequested&&Find<TextBlock>("OfficeAudioStatus").Text.StartsWith("Speaking")&&
+                        Find<TextBox>("Goal").IsReadOnly)
+                    {Thread.Sleep(25);Pump();}
+                    room.StopOfficeAudio();Pump();
+                    Check(output.Length>5000&&db.Conversations().Count==0,
+                        "Office answer became speech without creating a personal conversation");
+                    return 0;
+                }
                 ((RadioButton)window.FindName("Vision")).IsChecked=true;
                 ((Button)window.FindName("VoiceButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var prompt=(TextBox)window.FindName("Prompt");

@@ -21,7 +21,7 @@ public partial class MainWindow : Window
         if(active!=null||session!=null)return;
         if(office==null)
         {
-            office=new OfficeView(db,local,()=>options.MaxGpu?-1:31);
+            office=new OfficeView(db,local,()=>options.MaxGpu?-1:31,speech,()=>options);
             office.Leave+=()=>{
                 office.Visibility=Visibility.Collapsed;
                 foreach(UIElement child in Workspace.Children)if(child!=office)child.Visibility=Visibility.Visible;
@@ -407,7 +407,7 @@ public partial class MainWindow : Window
     }
     void Shortcut(object sender,KeyEventArgs e)
     {
-        if(office?.IsVisible==true)return;
+        if(office?.IsVisible==true){office.VoiceShortcut(e);return;}
         if(session!=null)
         {
             if(e.Key==Key.Escape){StopSpeech();e.Handled=true;}

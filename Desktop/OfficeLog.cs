@@ -73,7 +73,7 @@ public partial class OfficeView
         else if(demo==null)AddHandoffs(job,line,body);
         var work=streaming>=0?job.Active.GetValueOrDefault(line.From):line.Activity;
         if(work!=null)AddActivity(body,line,work,streaming,unsent);
-        if(!unsent&&streaming<0&&demo==null&&person!=null&&!job.Pending)
+        if(!unsent&&!InVoice&&streaming<0&&demo==null&&person!=null&&!job.Pending)
         {
             var row=new WrapPanel();
             row.Children.Add(ActionButton("Reply",()=>{
@@ -103,7 +103,7 @@ public partial class OfficeView
             Feed.Children.Add(Line("TRY A TASK",true,"Muted",12));
             foreach(var sample in new[]{"Research three ideas for a tiny game and pick one to prototype.","Review a feature and suggest edge cases.","Compare two files and explain what changed."})
             {
-                var btn=ActionButton(sample,()=>{Goal.Text=sample;Goal.Focus();Goal.CaretIndex=Goal.Text.Length;});
+                var btn=ActionButton(sample,()=>{if(!InVoice){Goal.Text=sample;Goal.Focus();}Goal.CaretIndex=Goal.Text.Length;});
                 btn.Content=new TextBlock{Text=sample,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(2,3,2,3)};
                 btn.HorizontalContentAlignment=HorizontalAlignment.Left;
                 Feed.Children.Add(btn);

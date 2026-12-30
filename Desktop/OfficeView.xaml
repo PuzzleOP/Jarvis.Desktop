@@ -66,11 +66,34 @@
        <TextBlock x:Name="TaskHint" Text="Give the team a task…" Foreground="{DynamicResource Faint}" Margin="6,5" IsHitTestVisible="False"/>
        <TextBox x:Name="Goal" Background="Transparent" MaxLength="3000" MinHeight="50" MaxHeight="84" TextChanged="Typed" PreviewKeyDown="KeyPressed" FontSize="15" Style="{StaticResource Edit}" BorderThickness="0" Padding="3" AutomationProperties.Name="Task for the team"/>
       </Grid>
-      <DockPanel LastChildFill="False">
+      <Border x:Name="OfficeAudioBar" Background="{DynamicResource Tint}" Visibility="Collapsed" CornerRadius="9" Padding="8,4" Margin="0,3,0,0">
+       <DockPanel>
+        <Button x:Name="EndOfficeAudio" DockPanel.Dock="Right" Click="EndOfficeVoice" Content="Stop" ToolTip="Stop audio (Esc)"/>
+        <Button x:Name="FinishOfficeDictation" DockPanel.Dock="Right" Click="CompletePhrase" Content="Done" Style="{StaticResource Primary}" Margin="0,0,5,0"/>
+        <Path Stroke="{DynamicResource Blue}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="0,0,8,0"
+          VerticalAlignment="Center" Data="M1,7 V13 M6,3 V17 M11,0 V20 M16,5 V15 M21,8 V12"/>
+        <TextBlock x:Name="OfficeAudioStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Blue}" FontSize="12" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+       </DockPanel>
+      </Border>
+      <DockPanel x:Name="TaskActions">
        <Button x:Name="Assign" DockPanel.Dock="Right" Content="Assign   ↑" Click="Enqueue" Style="{StaticResource Primary}" ToolTip="Assign (Ctrl+Enter)"/>
        <Button x:Name="CancelActive" DockPanel.Dock="Right" Content="Stop" Visibility="Collapsed" Foreground="{DynamicResource Danger}" Margin="0,0,5,0" Click="Stop"/>
-       <Button x:Name="LinkFile" Click="PickFiles" Content="＋ File" ToolTip="Choose up to four project files"/>
-       <Button x:Name="EditTarget" Click="PickEdit" Content="Propose edit…" ToolTip="Select one small text file for Byte to propose a revision"/>
+       <WrapPanel x:Name="TaskTools">
+        <Button x:Name="LinkFile" Padding="6,7" Click="PickFiles" Content="＋ File" ToolTip="Choose up to four project files"/>
+        <Button x:Name="EditTarget" Padding="7,7" Click="PickEdit" Content="Propose edit…" ToolTip="Select one small text file for Byte to propose a revision"/>
+        <Button x:Name="OfficeDictate" Click="StartDictation" Padding="9,7" ToolTip="Add speech to your draft (Ctrl+Shift+D)" AutomationProperties.Name="Dictate">
+         <StackPanel Orientation="Horizontal">
+          <Path Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,7,0" Data="M4,4 A3,3 0 0 1 10,4 V8 A3,3 0 0 1 4,8 Z M1,8 A6,6 0 0 0 13,8 M7,14 V17 M4,17 H10"/>
+          <TextBlock Text="Dictate"/>
+         </StackPanel>
+        </Button>
+        <Button x:Name="OfficeVoice" Click="StartConversation" Padding="10,7" ToolTip="Speak to the team and hear its answer (Ctrl+Shift+V)" AutomationProperties.Name="Voice chat" Foreground="{DynamicResource Blue}" Background="{DynamicResource Tint}">
+         <StackPanel Orientation="Horizontal">
+          <Path Stroke="{DynamicResource Blue}" StrokeThickness="1.8" VerticalAlignment="Center" Margin="0,0,7,0" Data="M1,5 V11 M5,2 V14 M9,0 V16 M13,4 V12 M17,6 V10"/>
+          <TextBlock Text="Voice chat"/>
+         </StackPanel>
+        </Button>
+       </WrapPanel>
       </DockPanel>
      </StackPanel>
     </Border>

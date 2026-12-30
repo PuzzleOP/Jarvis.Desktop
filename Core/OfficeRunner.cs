@@ -22,7 +22,7 @@ public sealed partial class OfficeRunner(Library db,LocalModel model)
                 work.ReplySoFar=stream;
                 if(work.Planning)work.PlanJson=stream;
                 update(person,schema==null?stream:$"Planning tickets… {stream.Length:N0} characters");
-            },watch.Token,limit:limit,coderLayers:layers,format:schema);
+            },watch.Token,limit:limit,coderLayers:layers,format:schema,officeText:true);
             watch.Token.ThrowIfCancellationRequested();
             work.Tokens=answer.OutputTokens;
             if(answer.Truncated)throw new InvalidDataException("Response limit reached. Simplify the assignment or try another model.");

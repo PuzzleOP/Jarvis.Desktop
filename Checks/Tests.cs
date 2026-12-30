@@ -270,6 +270,7 @@ internal static partial class Program
         CheckAppearance(window,db,Pump);
         VoiceChecks(dir,Pump);
         OfficeChecks(dir,Pump);
+        OfficeVoiceChecks(dir,Pump);
         Click("NewButton");Pump();
         Check(Find<StackPanel>("Welcome").IsVisible,"New conversation");
         Find<ListBox>("Chats").SelectedIndex=0;

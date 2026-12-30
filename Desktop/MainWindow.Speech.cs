@@ -26,6 +26,7 @@ public partial class MainWindow
     void EndAudio(object sender,RoutedEventArgs e)=>StopSpeech();
     void OnDeactivate(object? sender,EventArgs e)
     {
+        office?.StopOfficeAudio();
         if(audioMode!=AudioMode.Playback)StopSpeech();
     }
     void StopSpeech()

@@ -31,9 +31,9 @@ public partial class OfficeView:UserControl
     int beat;
     public bool Busy=>stop!=null;
     public event Action? Leave,Changed;
-    public OfficeView(Library library,LocalModel local,Func<int> gpu)
+    public OfficeView(Library library,LocalModel local,Func<int> gpu,IDesktopSpeech speech,Func<DesktopOptions> settings)
     {
-        db=library;runner=new(library,local);layers=gpu;
+        db=library;runner=new(library,local);layers=gpu;voice=speech;voiceOptions=settings;
         InitializeComponent();
         Scene.Pick+=Pick;
         for(int i=0;i<OfficeTeam.Lead;i++)
@@ -130,12 +130,13 @@ public partial class OfficeView:UserControl
     }
     void Back(object sender,RoutedEventArgs e)
     {
+        StopOfficeAudio();
         if(demo!=null)EndDemo();
         Leave?.Invoke();
     }
     public void Shutdown()
     {
-        closed=true;tourClock.Stop();progressClock.Stop();
+        closed=true;StopOfficeAudio();tourClock.Stop();progressClock.Stop();
         if(current!=null)foreach(int index in streams.Keys)
             current.KeepDraft(OfficeTeam.Members[index].Name,Destination(current,index));
         if(current!=null){current.State=JobState.Interrupted;current.Error="App closed. Retry to run again.";db.StoreJob(current);}
@@ -150,7 +151,7 @@ public partial class OfficeView:UserControl
     }
     void Pick(int index)
     {
-        if(demo!=null)return;
+        if(demo!=null||InVoice)return;
         if(index==OfficeTeam.Lead){UseLead.IsChecked=!Delegating;return;}
         if(index==1&&target!=""){Hint("Byte is required for an edit. Clear the target first.");return;}
         team^=1<<index;
@@ -179,8 +180,8 @@ public partial class OfficeView:UserControl
         }
         Parallel.Visibility=Delegating?Visibility.Collapsed:Visibility.Visible;
         Hold.Visibility=Delegating?Visibility.Visible:Visibility.Collapsed;
-        Hold.IsEnabled=UseLead.IsEnabled=demo==null;
-        Parallel.IsEnabled=demo==null&&(team&3)==3;
+        Hold.IsEnabled=UseLead.IsEnabled=demo==null&&!InVoice;
+        Parallel.IsEnabled=demo==null&&!InVoice&&(team&3)==3;
         TaskHint.Text=Delegating?"Tell Atlas what you want to achieve…":"Give the selected teammates a task…";
         UpdateAssign();
     }
@@ -188,7 +189,7 @@ public partial class OfficeView:UserControl
     void UpdateAssign()
     {
         TaskHint.Visibility=Goal.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
-        Assign.IsEnabled=demo==null&&team>0&&!string.IsNullOrWhiteSpace(Goal.Text);
+        Assign.IsEnabled=demo==null&&!InVoice&&team>0&&!string.IsNullOrWhiteSpace(Goal.Text);
         Assign.Content=Busy||paused?"Queue   ↑":Delegating?"Send to Atlas   ↑":"Assign   ↑";
     }
     void KeyPressed(object sender,KeyEventArgs e)
@@ -228,25 +229,31 @@ public partial class OfficeView:UserControl
     }
     void Enqueue(object sender,RoutedEventArgs e)
     {
-        if(demo!=null)return;
+        if(demo!=null||InVoice)return;
         try
         {
-            db.OfficeFolder(scope);
-            var job=OfficeTeam.New(scope,Goal.Text,team,Parallel.IsChecked==true,target,context,Model,Delegating,Hold.IsChecked==true);
-            db.StoreJob(job);jobs.Insert(0,job);
-            if(job.Delegate)selectedPlan=job;
-            Goal.Clear();target=context="";focus=null;
-            LogTab.IsChecked=true;Hint();RefreshBoard();
+            CreateAssignment(context);
             if(!paused&&!Busy)Drain();
         }
         catch(Exception ex){Hint(ex.Message);}
+    }
+    OfficeJob CreateAssignment(string prior)
+    {
+        db.OfficeFolder(scope);
+        var job=OfficeTeam.New(scope,Goal.Text,team,Parallel.IsChecked==true,target,prior,Model,Delegating,Hold.IsChecked==true);
+        db.StoreJob(job);jobs.Insert(0,job);
+        if(job.Delegate)selectedPlan=job;
+        Goal.Clear();target=context="";focus=null;
+        LogTab.IsChecked=true;Hint();RefreshBoard();
+        return job;
     }
     void Resume(object sender,RoutedEventArgs e){paused=false;Drain();}
     void Stop(object sender,RoutedEventArgs e)
     {
         paused=true;stop?.Cancel();
     }
-    async void Drain(OfficeJob? first=null)
+    async void Drain(OfficeJob? first=null)=>await DrainAsync(first);
+    async Task DrainAsync(OfficeJob? first=null)
     {
         if(Busy||closed||demo!=null)return;
         using var cancel=new CancellationTokenSource();
@@ -321,15 +328,17 @@ public partial class OfficeView:UserControl
     void RefreshBoard()
     {
         bool sandbox=demo!=null;
-        Scopes.IsEnabled=Manage.IsEnabled=!Busy&&!sandbox;
-        Tour.IsEnabled=!Busy;
+        Scopes.IsEnabled=Manage.IsEnabled=!Busy&&!sandbox&&!InVoice;
+        Tour.IsEnabled=!Busy&&!InVoice;
         Tour.Content=sandbox?"End demo":"▷   Play demo";
-        ModelPicker.IsEnabled=Goal.IsEnabled=Roster.IsEnabled=NotesTab.IsEnabled=TasksTab.IsEnabled=!sandbox;
+        ModelPicker.IsEnabled=Roster.IsEnabled=NotesTab.IsEnabled=TasksTab.IsEnabled=!sandbox&&!InVoice;
+        Goal.IsEnabled=!sandbox;
+        Goal.IsReadOnly=InVoice;
         LinkFile.IsEnabled=!sandbox&&grant!=null;
         EditTarget.IsEnabled=!sandbox&&grant?.Create==true;
-        TestButton.IsEnabled=!Busy&&!paused&&grant is {Create:true,Automatic:true};
+        TestButton.IsEnabled=!Busy&&!paused&&!InVoice&&grant is {Create:true,Automatic:true};
         CancelActive.Visibility=Busy?Visibility.Visible:Visibility.Collapsed;
         ResumeQueue.Visibility=paused&&!Busy?Visibility.Visible:Visibility.Collapsed;
-        RefreshCrew();UpdateActivity();RenderLog();RenderTasks();RefreshTickets();Changed?.Invoke();
+        RefreshCrew();UpdateActivity();RenderLog();RenderTasks();RefreshTickets();RefreshAudio();Changed?.Invoke();
     }
 }

@@ -47,6 +47,7 @@ internal static partial class Program
         Check(room.IsVisible&&Get<System.Windows.Controls.Primitives.UniformGrid>("Roster").Children.Count==5&&fake.Calls==0&&Get<CheckBox>("UseLead").IsChecked==true,"Five teammates and Atlas start idle");
         Check(!Get<Button>("LinkFile").IsEnabled&&!Get<Button>("TestButton").IsEnabled,"No project starts without file or test access");
         Screenshot("office");
+        Check(Get<Button>("OfficeVoice").IsVisible&&Get<Button>("OfficeDictate").IsVisible,"Both voice options appear beside the team brief");
         Press("Tour");Screenshot("demo");
         WaitForDemo();
         Check(Get<StackPanel>("Feed").Children.OfType<Border>().Select(b=>(StackPanel)b.Child)
@@ -61,6 +62,9 @@ internal static partial class Program
         Press("Tour");
         w.Width=w.MinWidth;w.Height=w.MinHeight;pump();Screenshot("office-small");
         Check(Get<Button>("Assign").IsVisible&&Get<PixelOffice>("Scene").ActualHeight>130,"Office controls fit at minimum size");
+        var talk=Get<Button>("OfficeVoice");
+        Check(talk.TranslatePoint(new Point(talk.ActualWidth,0),w).X<=Get<Button>("Assign").TranslatePoint(new Point(),w).X+1&&talk.IsVisible,
+            "Office speech controls fit at minimum width");
         w.Width=1320;w.Height=880;pump();
         Get<CheckBox>("UseLead").IsChecked=false;
         Click((Button)Get<Panel>("Roster").Children[4]);

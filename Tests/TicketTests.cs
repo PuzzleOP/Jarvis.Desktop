@@ -24,6 +24,8 @@ public sealed class TicketTests:LocalFixture
             Calls.Add(JsonSerializer.Deserialize<JsonElement>(raw));
             string response=answers[Calls.Count-1];
             if(response=="fail")return new HttpResponseMessage(HttpStatusCode.InternalServerError);
+            if(Calls[^1].TryGetProperty("format",out var schema)&&schema.GetProperty("type").GetString()=="string")
+                response=JsonSerializer.Serialize(response);
             var data=request.RequestUri.AbsolutePath=="/api/generate"?
                 JsonSerializer.Serialize(new {response,done=true,done_reason="stop"}):
                 JsonSerializer.Serialize(new {message=new{content=response},done=true,done_reason=Short?"length":"stop"});
@@ -32,6 +34,28 @@ public sealed class TicketTests:LocalFixture
         public string Question(int i)=>Calls[i].GetProperty("messages")[1].GetProperty("content").GetString()!;
     }
 
+    sealed class Fragments(string wire):HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
+        {
+            Assert.Equal("/api/generate",request.RequestUri!.AbsolutePath);
+            var frames=wire.Select(c=>JsonSerializer.Serialize(new{response=c.ToString(),done=false}))
+                .Append(JsonSerializer.Serialize(new{response="",done=true}));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(string.Join("\n",frames))});
+        }
+    }
+    [Theory]
+    [InlineData("One\nTwo\tThree")]
+    [InlineData("A \"quoted\" reply with \\ slashes. ")]
+    [InlineData("Cat 🐱 and Юникод")]
+    public async Task StreamedOfficeTextKeepsEscapedCharacters(string expected)
+    {
+        using var model=new LocalModel(new Fragments(JsonSerializer.Serialize(expected)));
+        string transcript="";
+        var reply=await model.Chat(LocalModel.Vision,[new("user","Test")],s=>transcript+=s,default,officeText:true);
+        Assert.Equal(expected,reply.Text);
+        Assert.Equal(expected,transcript);
+    }
     [Fact]
     public void LivePlanningPreviewOnlyUsesCompleteFields()
     {
@@ -65,7 +89,7 @@ public sealed class TicketTests:LocalFixture
         Assert.Equal(reply,job.Messages.Last().Text);
     }
     [Fact]
-    public async Task VisionPlannerUsesDirectLocalJsonThenReturnsToChat()
+    public async Task VisionOfficePlansAndReturnsDecodedReplies()
     {
         using var db=Open();
         var fake=new Model(Plan,"notes","draft","review","recap");
@@ -79,7 +103,9 @@ public sealed class TicketTests:LocalFixture
         Assert.True(first.TryGetProperty("format",out _));
         Assert.Contains("Sample request",first.GetProperty("prompt").GetString());
         Assert.DoesNotContain(Plan,events);
-        Assert.All(fake.Calls.Skip(1),c=>Assert.True(c.TryGetProperty("messages",out _)));
+        Assert.All(fake.Calls.Skip(1),c=>Assert.Equal("string",c.GetProperty("format").GetProperty("type").GetString()));
+        Assert.Contains("notes",events);
+        Assert.Equal("recap",job.Messages.Last().Text);
     }
     [Fact]
     public void OldDraftAndTaskRecordsStillOpen()

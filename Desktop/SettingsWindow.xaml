@@ -80,7 +80,16 @@
    <StackPanel x:Name="VoicePage" Visibility="Collapsed">
     <TextBlock Text="Speech recognition" FontWeight="SemiBold" FontSize="16"/>
     <TextBlock Text="Jarvis uses the Windows default microphone. Audio stays on this PC." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,4,0,12"/>
-    <ComboBox x:Name="Recognizer" AutomationProperties.Name="Speech recognition language" MinHeight="35"/>
+    <ComboBox x:Name="Recognizer" AutomationProperties.Name="Speech recognition engine and language" MinHeight="35"/>
+    <Border Background="{DynamicResource Sidebar}" CornerRadius="9" Padding="12" Margin="0,10,0,0">
+     <DockPanel>
+      <Button x:Name="TestMic" Content="Test microphone" Style="{StaticResource Outline}" Click="TestMicrophone" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Top"/>
+      <StackPanel>
+       <TextBlock x:Name="MicStatus" Text="Try one sentence. Nothing is sent or saved." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+       <TextBlock x:Name="Heard" TextWrapping="Wrap" Foreground="{DynamicResource Ink}" Margin="0,4,0,0"/>
+      </StackPanel>
+     </DockPanel>
+    </Border>
     <TextBlock Text="Speaking voice" FontWeight="SemiBold" FontSize="16" Margin="0,22,0,10"/>
     <DockPanel>
      <Button x:Name="ListenSample" Style="{StaticResource Outline}" DockPanel.Dock="Right" Content="Test voice" MinWidth="100" Margin="10,0,0,0" Click="TestVoice"/>

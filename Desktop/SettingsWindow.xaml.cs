@@ -43,6 +43,7 @@ public partial class SettingsWindow : Window
         foreach(var (rate,label) in new[]{(-4,"Slowest"),(-2,"Slower"),(0,"Normal"),(2,"Faster"),(4,"Fastest")})
             Add(Speeds,rate,label,LabelText(label),()=>options=options with {Rate=rate});
         UpdateSelection();
+        Deactivated+=(_,_)=>sample?.Cancel();
         Closed+=(_,_)=>{sample?.Cancel();if(!committed)Theme.Apply(original);};
     }
     static TextBlock LabelText(string text)=>new(){Text=text,TextAlignment=TextAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
@@ -121,6 +122,7 @@ public partial class SettingsWindow : Window
             return box.IsEnabled;
         }
         var canListen=Load(Recognizer,speech.Recognizers,"No Windows speech language available");
+        TestMic.IsEnabled=canListen;
         ListenSample.IsEnabled=ReadReplies.IsEnabled=Load(Speaker,speech.Speakers,"No Windows speaking voice available");
         if(!canListen||!ListenSample.IsEnabled)
             DeviceError("Install a speech language and voice in Windows Settings, then reopen Jarvis settings.");
@@ -145,16 +147,45 @@ public partial class SettingsWindow : Window
         DeviceNotice.Text=message;
         DeviceNotice.Visibility=Visibility.Visible;
     }
+    async void TestMicrophone(object sender,RoutedEventArgs e)
+    {
+        if(sample!=null){sample.Cancel();return;}
+        using var source=new CancellationTokenSource();
+        sample=source;
+        TestMic.Content="Stop";
+        Heard.Text="";
+        MicStatus.Text="Listening · Speak one sentence";
+        ListenSample.IsEnabled=false;
+        Recognizer.IsEnabled=false;
+        try
+        {
+            var config=SelectedOptions() with {Recognizer=(string)Recognizer.SelectedItem};
+            var progress=new Progress<string>(s=>{if(sample==source&&!source.IsCancellationRequested)Heard.Text=s;});
+            var status=new Progress<string>(s=>{if(sample==source&&!source.IsCancellationRequested)
+                MicStatus.Text=s.Contains("Transcribing")?"Transcribing locally…":s.Contains("Hearing")?"Hearing speech · Pause to finish":"Listening · Speak one sentence";});
+            var result=await speech.Listen(config,true,progress,CancellationToken.None,source.Token,status);
+            source.Token.ThrowIfCancellationRequested();
+            Heard.Text=result.Text;
+            MicStatus.Text=result.Text.Length==0?"No clear speech. Check the default microphone and try again.":"Heard locally · Nothing sent or saved";
+        }
+        catch(OperationCanceledException){Heard.Text="";MicStatus.Text="Test stopped.";}
+        catch(Exception){Heard.Text="";MicStatus.Text="Could not transcribe. Check the microphone or try another recognizer.";}
+        finally
+        {
+            sample=null;TestMic.Content="Test microphone";Recognizer.IsEnabled=true;
+            ListenSample.IsEnabled=Speaker.IsEnabled;
+        }
+    }
     async void TestVoice(object sender,RoutedEventArgs e)
     {
         if(sample!=null){sample.Cancel();return;}
         using var source=new CancellationTokenSource();
         sample=source;
-        ListenSample.Content="Stop";
+        ListenSample.Content="Stop";TestMic.IsEnabled=false;
         try {await speech.Speak(SelectedOptions(),"Hello, I'm Jarvis. This is how I will sound.",source.Token);}
         catch(OperationCanceledException){}
         catch(Exception){DeviceError("Could not play the sample. Check your Windows output device and selected voice.");}
-        finally {sample=null;ListenSample.Content="Test voice";}
+        finally {sample=null;ListenSample.Content="Test voice";TestMic.IsEnabled=Recognizer.IsEnabled;}
     }
     void Reset(object sender,RoutedEventArgs e)
     {

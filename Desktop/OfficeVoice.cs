@@ -57,7 +57,10 @@ public partial class OfficeView
         try
         {
             OfficeAudioStatus.Text=talk?"Listening · Pause to send locally":"Listening · Adding to your draft";
-            var heard=await voice.Listen(voiceOptions(),talk,progress,finish.Token,token);
+            var state=new Progress<string>(s=>{
+                if(finishVoice==finish&&!token.IsCancellationRequested&&!closed)OfficeAudioStatus.Text=s;
+            });
+            var heard=await voice.Listen(voiceOptions(),talk,progress,finish.Token,token,state);
             token.ThrowIfCancellationRequested();
             if(heard.Text.Length>0)Display(heard.Text);
             return heard;

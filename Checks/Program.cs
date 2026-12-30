@@ -16,6 +16,7 @@ internal static partial class Program
         if(args is ["--live-office"])return LiveOffice().GetAwaiter().GetResult();
         if(args is ["--live-speech"])return VoiceRoundTrip();
         if(args is ["--live-office-speech"])return VoiceRoundTrip(office:true);
+        if(args is ["--check-whisper"])return CheckWhisper().GetAwaiter().GetResult();
         if(args is ["--check-speech"])return CheckSpeechEngine().GetAwaiter().GetResult();
         if(args is ["--live-files"])return LiveFilesOnly();
         if(args is ["--live-reference"])return RunChecks(true,true).GetAwaiter().GetResult();

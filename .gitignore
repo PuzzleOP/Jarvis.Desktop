@@ -20,6 +20,7 @@
 !/Tools/*.py
 !/Test-Jarvis.ps1
 !/Preview-Jarvis.ps1
+!/Install-Whisper.ps1
 !/Tests/
 !/Tests/*.cs
 !/Tests/*.csproj

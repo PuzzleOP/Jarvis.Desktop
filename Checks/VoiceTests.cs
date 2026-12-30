@@ -20,7 +20,7 @@ internal static partial class Program
         public IProgress<string>? Progress;
         public TaskCompletionSource<HeardSpeech> Result=new();
         public async Task<HeardSpeech> Listen(DesktopOptions settings,bool single,IProgress<string> progress,
-            CancellationToken finish,CancellationToken cancel)
+            CancellationToken finish,CancellationToken cancel,IProgress<string>? status=null)
         {
             if(Fail)throw new IOException("No input");
             if(Playing||Listening)throw new InvalidOperationException("Two audio streams at once");
@@ -165,6 +165,16 @@ internal static partial class Program
         settings=Settings();
         settings.Show();Tab("VoiceTab");
         Snapshot(settings,"voice-settings");
+        int callsBefore=fake.Calls;
+        var test=Control<Button>("TestMic");
+        test.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));pump();
+        Check(audio.Listening&&!Control<Button>("ListenSample").IsEnabled,"Microphone test runs independently of playback");
+        audio.Result.SetResult(new HeardSpeech("sample without a message",.9f));
+        Wait(()=>!audio.Listening&&Control<TextBlock>("Heard").Text=="sample without a message");
+        Check(fake.Calls==callsBefore&&db.Jobs(0).Count==0,"Test microphone shows the transcript without submission");
+        test.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));pump();
+        test.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Wait(()=>!audio.Listening);
+        Check(Control<TextBlock>("Heard").Text=="","Stopping the microphone test clears the sample");
         Control<ComboBox>("Speaker").SelectedIndex=1;
         Control<ComboBox>("Recognizer").SelectedIndex=1;
         Control<CheckBox>("ReadReplies").IsChecked=true;

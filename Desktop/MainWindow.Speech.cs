@@ -59,7 +59,10 @@ public partial class MainWindow
         try
         {
             AudioStatus.Text=conversation?"Listening · A pause sends your turn locally":"Listening · Speech goes into your draft";
-            var result=await speech.Listen(options,conversation,progress,finish.Token,token);
+            var state=new Progress<string>(s=>{
+                if(finishPhrase==finish&&!token.IsCancellationRequested)AudioStatus.Text=s;
+            });
+            var result=await speech.Listen(options,conversation,progress,finish.Token,token,state);
             token.ThrowIfCancellationRequested();
             if(result.Text.Length>0)Display(result.Text);
             return result;

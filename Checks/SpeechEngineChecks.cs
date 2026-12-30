@@ -13,7 +13,7 @@ internal static partial class Program
         using var output=new MemoryStream();
         using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(4));
         var render=new WindowsSpeech(testOutput:input);
-        var settings=new DesktopOptions(render.Recognizers().First(s=>s.Contains("English")),
+        var settings=new DesktopOptions(render.Recognizers().First(s=>s!=LocalTranscription.Name&&s.Contains("English")),
             render.Speakers().First(s=>s.Contains("David")));
         render.Speak(settings,"Tell me the answer to two plus two",limit.Token).GetAwaiter().GetResult();
         input.Position=0;
@@ -104,7 +104,7 @@ internal static partial class Program
         using var wave=new MemoryStream();
         var speech=new WindowsSpeech(testInput:wave,testOutput:wave);
         var voice=speech.Speakers().First(v=>v.Contains("David",StringComparison.OrdinalIgnoreCase));
-        var language=speech.Recognizers().First(v=>v.Contains("English",StringComparison.OrdinalIgnoreCase));
+        var language=speech.Recognizers().First(v=>v!=LocalTranscription.Name&&v.Contains("English",StringComparison.OrdinalIgnoreCase));
         var settings=new DesktopOptions(language,voice);
         await speech.Speak(settings,"Can you help me write some code",limit.Token);
         Check(wave.Length>5000,"Built-in voice rendered a sentence in memory");

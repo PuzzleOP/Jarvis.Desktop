@@ -15,7 +15,7 @@ try {
     Invoke-JarvisCheck dotnet @('run','--project','Checks','-c','Release','--no-build')
     Invoke-JarvisCheck python @('-B','-m','unittest','discover','-s','Tools','-p','test_*.py','-v')
     Invoke-JarvisCheck dotnet @('publish','Desktop','-c','Release','-r','win-x64','--self-contained','false','-o','artifacts/test-publish','--nologo')
-    foreach($file in 'Jarvis.Desktop.exe','Jarvis.Core.dll','System.Speech.dll','PdfSharp.dll','UglyToad.PdfPig.dll','Tools/import_chatgpt.py','Tools/prepare_archive.py'){
+    foreach($file in 'Jarvis.Desktop.exe','Jarvis.Core.dll','System.Speech.dll','Whisper.net.dll','NAudio.WinMM.dll','runtimes/win-x64/whisper.dll','PdfSharp.dll','UglyToad.PdfPig.dll','Tools/import_chatgpt.py','Tools/prepare_archive.py'){
         if(!(Test-Path -LiteralPath (Join-Path 'artifacts/test-publish' $file) -PathType Leaf)){throw "Missing published file $file"}
     }
     if($Live){Invoke-JarvisCheck dotnet @('run','--project','Checks','-c','Release','--no-build','--','--live-reference')}

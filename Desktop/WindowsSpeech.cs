@@ -11,14 +11,19 @@ public interface IDesktopSpeech
     string[] Recognizers();
     string[] Speakers();
     Task<HeardSpeech> Listen(DesktopOptions settings,bool singleTurn,IProgress<string> preview,
-        CancellationToken finish,CancellationToken cancel);
+        CancellationToken finish,CancellationToken cancel,IProgress<string>? status=null);
     Task Speak(DesktopOptions settings,string text,CancellationToken cancel);
 }
 
 // Only create an in-process recognizer after a microphone action. Tests substitute in-memory audio.
 public sealed class WindowsSpeech(Stream? testInput=null,Stream? testOutput=null) : IDesktopSpeech
 {
-    public string[] Recognizers()=>SpeechRecognitionEngine.InstalledRecognizers().Select(r=>r.Description).ToArray();
+    public string[] Recognizers()
+    {
+        var installed=SpeechRecognitionEngine.InstalledRecognizers().Select(r=>r.Description).ToList();
+        if(LocalTranscription.Installed)installed.Insert(0,LocalTranscription.Name);
+        return installed.ToArray();
+    }
     public string[] Speakers()
     {
         using var synth=new SpeechSynthesizer();
@@ -26,7 +31,9 @@ public sealed class WindowsSpeech(Stream? testInput=null,Stream? testOutput=null
     }
 
     public Task<HeardSpeech> Listen(DesktopOptions settings,bool singleTurn,IProgress<string> preview,
-        CancellationToken finish,CancellationToken cancel)=>Task.Run(async ()=>
+        CancellationToken finish,CancellationToken cancel,IProgress<string>? status=null)=>
+        testInput==null&&LocalTranscription.Selected(settings)
+        ?LocalTranscription.Listen(singleTurn,preview,status,finish,cancel):Task.Run(async ()=>
     {
         var available=SpeechRecognitionEngine.InstalledRecognizers();
         var selected=available.FirstOrDefault(r=>r.Description==settings.Recognizer)??available.FirstOrDefault()

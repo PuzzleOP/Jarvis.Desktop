@@ -45,11 +45,15 @@ Open **Appearance** in Settings. Dark is the default. Light, Midnight and Follow
 
 ### Voice & dictation
 
-Jarvis uses local Windows speech recognition and speech synthesis. In **Settings → Voice & dictation**, choose an installed recognition language, speaking voice and speed. Select **Test voice** to hear a sample. Automatic playback of typed local replies starts off. **Read aloud** under any reply plays it on demand. Fenced code stays on screen.
+Jarvis supports local Whisper recognition for English and the installed Windows recognizers. Speech output uses Windows. In **Settings → Voice & dictation**, choose a recognizer, speaking voice and speed. **Test microphone** displays one sentence without creating a chat or task. Select **Test voice** to hear a sample. Automatic playback of typed local replies starts off. **Read aloud** under any reply plays it on demand. Fenced code stays on screen.
 
 - **Dictate** (Ctrl+Shift+D) appends speech to your draft. Choose **Done** and edit the text before sending. This also works with existing text, an attached image or file references.
 - **Voice chat** (Ctrl+Shift+V) starts from an empty composer. A pause submits the spoken turn to the selected local model using the current conversation and its folder permissions. The microphone pauses while Jarvis generates and speaks, then reopens for the next turn. Uncertain recognition and explicit commands or references require review. Speech can be misheard. Use Dictate for sensitive text.
 - **Esc** or the stop control ends the session. Switching away from the window ends microphone sessions too. Listening also has a timeout. A restart never turns the mic back on. Jarvis keeps no audio recordings. Submitted text and replies are stored in normal local chat history. A preview restart can retain the current transcript as a draft.
+
+To add English Whisper on Windows, run `pwsh -File .\Install-Whisper.ps1`. The installer verifies the 488 MB model and stores it in the local JarvisDesktop application data folder. Whisper runs on the CPU and becomes the default when installed, unless you already chose another recognizer. The app never downloads a model during a microphone session. The Windows recognizer remains available in Settings.
+
+With Whisper, pause to see the last phrase in Dictate. Voice chat waits for roughly a second and a half of quiet after speech. A continuous phrase reaching 24 seconds goes to the draft for review. For longer briefs, use Dictate. Audio stays in memory and is discarded after recognition. Transcription can make mistakes. Run `dotnet run --project Checks -c Release -- --check-whisper` after installing to test with synthetic English speech.
 
 Use Windows Settings to choose the default input and output, allow desktop microphone access and install speech language packs. Only engines exposed to Windows desktop speech APIs appear in the lists. Recognition improves with a quiet room and a correctly matched language. Text chat works without any speech devices.
 

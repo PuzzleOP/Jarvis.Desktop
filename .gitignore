@@ -1,0 +1,20 @@
+# Default to source only. Never commit user state or local exports.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/Directory.Build.props
+!/Jarvis.slnx
+!/Core/
+!/Desktop/
+!/Checks/
+!/Tools/
+!/Core/*.cs
+!/Core/*.csproj
+!/Desktop/*.cs
+!/Desktop/*.csproj
+!/Desktop/*.xaml
+!/Desktop/app.manifest
+!/Checks/*.cs
+!/Checks/*.csproj
+!/Tools/*.py

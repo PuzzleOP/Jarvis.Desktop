@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Core/Jarvis.Core.csproj" />
+  <Project Path="Desktop/Jarvis.Desktop.csproj" />
+  <Project Path="Checks/Jarvis.Checks.csproj" />
+</Solution>

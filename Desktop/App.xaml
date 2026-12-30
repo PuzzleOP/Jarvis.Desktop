@@ -1,0 +1,100 @@
+<Application x:Class="Jarvis.Desktop.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Application.Resources>
+  <SolidColorBrush x:Key="Ink" Color="#1D2739"/>
+  <SolidColorBrush x:Key="Muted" Color="#59697D"/>
+  <SolidColorBrush x:Key="Blue" Color="#3458DD"/>
+  <SolidColorBrush x:Key="Line" Color="#DFE4EC"/>
+  <Style TargetType="Window">
+   <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+   <Setter Property="Background" Value="#FDFEFF"/>
+   <Setter Property="UseLayoutRounding" Value="True"/>
+   <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="Padding" Value="10,7"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Outer" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+       <Grid>
+        <Border x:Name="Hover" CornerRadius="7"/>
+        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Background" Value="#10324CAF"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Background" Value="#25324CAF"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Outer" Property="Opacity" Value="0.46"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{StaticResource Blue}"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Padding" Value="16,9"/>
+  </Style>
+  <Style x:Key="Outline" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Background" Value="White"/>
+  </Style>
+  <Style x:Key="Caption" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style TargetType="TextBox" x:Key="Edit">
+   <Setter Property="Padding" Value="12"/>
+   <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+   <Setter Property="AcceptsReturn" Value="True"/>
+   <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="SpellCheck.IsEnabled" Value="False"/>
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+  </Style>
+  <Style TargetType="RadioButton" x:Key="Model">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border Name="Box" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="7" Padding="11,6">
+       <ContentPresenter VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#E7EBF4"/></Trigger>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Box" Property="Background" Value="White"/>
+        <Setter TargetName="Box" Property="BorderBrush" Value="#D8DFEB"/>
+        <Setter Property="Foreground" Value="{StaticResource Blue}"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.55"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <DrawingImage x:Key="Mark">
+   <DrawingImage.Drawing>
+    <DrawingGroup>
+     <GeometryDrawing Brush="#3458DD" Geometry="M10,0 H38 Q48,0 48,10 V38 Q48,48 38,48 H10 Q0,48 0,38 V10 Q0,0 10,0"/>
+     <GeometryDrawing Brush="#8BDEFF" Geometry="M10,13 H21 L18,19 H7 Z"/>
+     <GeometryDrawing Brush="White" Geometry="M25,13 H40 L30,33 Q28,37 23,37 H12 L15,30 H22 Q24,30 25,28 L29,19 H22 Z"/>
+    </DrawingGroup>
+   </DrawingImage.Drawing>
+  </DrawingImage>
+ </Application.Resources>
+</Application>

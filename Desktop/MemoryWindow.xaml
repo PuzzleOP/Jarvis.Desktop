@@ -1,0 +1,65 @@
+<Window x:Class="Jarvis.Desktop.MemoryWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Personal memory" Style="{StaticResource {x:Type Window}}" Width="735" Height="690"
+ MinWidth="630" MinHeight="505" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Icon="{StaticResource Mark}">
+ <Window.Resources>
+  <Style TargetType="TabItem">
+   <Setter Property="Padding" Value="11,8"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TabItem">
+      <Border x:Name="Chip" CornerRadius="7" Padding="{TemplateBinding Padding}" Margin="0,0,4,0" Background="Transparent">
+       <ContentPresenter ContentSource="Header"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="Background" Value="#F1F4FA"/></Trigger>
+       <Trigger Property="IsSelected" Value="True"><Setter TargetName="Chip" Property="Background" Value="#E7EEFF"/><Setter Property="Foreground" Value="#2148C8"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="26,21,26,23" Background="#FDFEFF">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+   <RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <StackPanel>
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+     <Button Content="Import" Click="ImportProfile"/>
+     <Button Content="Export profile" Style="{StaticResource Outline}" Click="ExportProfile" Margin="5,0,0,0"/>
+    </StackPanel>
+    <TextBlock Text="Personal memory" FontSize="24" FontWeight="SemiBold"/>
+   </DockPanel>
+   <TextBlock Text="Jarvis selects relevant notes for each local question. Put the most important facts first, one per line." TextWrapping="Wrap" Margin="0,7,0,2" Foreground="{StaticResource Muted}"/>
+  </StackPanel>
+  <Label Grid.Row="1" Target="{Binding ElementName=UserName}" Content="What should Jarvis call you?" FontWeight="SemiBold" Padding="0,12,0,6"/>
+  <TextBox Grid.Row="2" x:Name="UserName" Style="{StaticResource Edit}" AcceptsReturn="False" TextWrapping="NoWrap" VerticalScrollBarVisibility="Disabled" Padding="9,7"/>
+  <TabControl x:Name="Fields" Grid.Row="3" BorderThickness="0" Background="Transparent" Padding="0,10,0,0" Margin="0,14,0,0">
+   <TabItem Header="About you"><TextBox x:Name="Facts" Style="{StaticResource Edit}" AutomationProperties.Name="About you"/></TabItem>
+   <TabItem Header="Reply style"><TextBox x:Name="Preferences" Style="{StaticResource Edit}" AutomationProperties.Name="Reply style"/></TabItem>
+   <TabItem Header="Who Jarvis is"><TextBox x:Name="Identity" Style="{StaticResource Edit}" AutomationProperties.Name="Who Jarvis is"/></TabItem>
+   <TabItem Header="Private notes">
+    <DockPanel>
+     <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,8" Text="Add [[private]] to a local question to use these details. Your chat may retain the answer. Profile exports include these notes."/>
+     <TextBox x:Name="PrivateNotes" Style="{StaticResource Edit}" AutomationProperties.Name="Private notes"/>
+    </DockPanel>
+   </TabItem>
+  </TabControl>
+  <StackPanel Grid.Row="4">
+   <TextBlock x:Name="Count" HorizontalAlignment="Right" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+   <Border CornerRadius="8" Background="#EDF3FF" Padding="12,10" Margin="0,9,0,15">
+    <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="#354875" Text="Type /remember followed by a fact to save it from chat. This profile stays on this PC, unencrypted. Leave out passwords and keys. Ask Codex does not receive it automatically."/>
+   </Border>
+  </StackPanel>
+  <DockPanel Grid.Row="5" LastChildFill="False">
+   <Button x:Name="Forget" Content="Clear memory" Click="Clear" Foreground="#A3313B"/>
+   <Button x:Name="SaveButton" Content="Save memory" DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="Save"/>
+   <Button Content="Cancel" Margin="0,0,8,0" DockPanel.Dock="Right" IsCancel="True"/>
+  </DockPanel>
+ </Grid>
+</Window>

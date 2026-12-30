@@ -15,7 +15,7 @@ public partial class OfficeView:UserControl
     readonly OfficeRunner runner;
     readonly Func<int> layers;
     readonly DispatcherTimer tourClock=new(){Interval=TimeSpan.FromSeconds(2.7)};
-    readonly Button[] choices=new Button[4];
+    readonly Button[] choices=new Button[OfficeTeam.Lead];
     readonly Dictionary<int,string> streams=[];
     readonly Dictionary<long,OfficeDraft> drafts=[];
     List<FolderAccess> scopes=[];
@@ -23,7 +23,8 @@ public partial class OfficeView:UserControl
     FolderAccess? grant;
     long scope;
     bool loaded,changing,closed,paused;
-    int team=15;
+    int team=OfficeTeam.Workers;
+    bool Delegating=>UseLead.IsChecked==true;
     string target="",context="";
     CancellationTokenSource? stop;
     OfficeJob? current,focus,demo;
@@ -35,7 +36,7 @@ public partial class OfficeView:UserControl
         db=library;runner=new(library,local);layers=gpu;
         InitializeComponent();
         Scene.Pick+=Pick;
-        for(int i=0;i<4;i++)
+        for(int i=0;i<OfficeTeam.Lead;i++)
         {
             int index=i;
             var button=new Button{Margin=new Thickness(0,0,7,0),Padding=new Thickness(3,6,3,6),BorderThickness=new Thickness(1)};
@@ -47,9 +48,10 @@ public partial class OfficeView:UserControl
             Roster.Children.Add(button);
         }
         tourClock.Tick+=(_,_)=>DemoStep();
+        progressClock.Tick+=(_,_)=>RefreshProgress();
     }
     string Model=>ModelPicker.SelectedIndex==1?LocalModel.Vision:LocalModel.Coder;
-    public OfficeDraft Capture()=>new(scope,Goal.Text,team,Parallel.IsChecked==true,target,context,Instructions.Text,Memory.Text,IsVisible,Model);
+    public OfficeDraft Capture()=>new(scope,Goal.Text,team,Parallel.IsChecked==true,target,context,Instructions.Text,Memory.Text,IsVisible,Model,Delegating,Hold.IsChecked==true,BoardSwitch.IsChecked==true,1);
     public void Open(long? initial,OfficeDraft? restore=null)
     {
         if(restore!=null)drafts[restore.Scope]=restore;
@@ -85,6 +87,7 @@ public partial class OfficeView:UserControl
         jobs=db.Jobs(scope);
         foreach(var job in jobs.Where(j=>j.State==JobState.Working))
         {
+            foreach(var ticket in job.Tickets.Where(t=>t.State==JobState.Working))ticket.State=JobState.Interrupted;
             job.State=JobState.Interrupted;job.Error="Interrupted before completion. Retry to start again.";
             db.StoreJob(job);
         }
@@ -94,7 +97,11 @@ public partial class OfficeView:UserControl
         Instructions.Text=draft?.Instructions??saved.Instructions;
         Memory.Text=draft?.Memory??saved.Memory;
         ModelPicker.SelectedIndex=draft?.Model==LocalModel.Vision?1:0;
-        team=draft?.Team??15;Parallel.IsChecked=draft?.Parallel??false;
+        team=draft is {Version:0,Team:15}?OfficeTeam.Workers:draft?.Team??OfficeTeam.Workers;Parallel.IsChecked=draft?.Parallel??false;
+        UseLead.IsChecked=draft?.Delegate??true;Hold.IsChecked=draft?.ReviewFirst??false;
+        selectedPlan=null;
+        if(draft?.Board==true)BoardSwitch.IsChecked=true;
+        else RoomSwitch.IsChecked=true;
         target=draft?.Target??"";context=draft?.Context??"";
         Goal.Text=draft?.Goal??"";
         ScopeInfo.Text=grant==null?"LOCAL  /  No folder access":grant.Label+"  /  "+(grant.Automatic?"Folder search":"Picked files only")+"  /  Local";
@@ -128,7 +135,9 @@ public partial class OfficeView:UserControl
     }
     public void Shutdown()
     {
-        closed=true;tourClock.Stop();
+        closed=true;tourClock.Stop();progressClock.Stop();
+        if(current!=null)foreach(int index in streams.Keys)
+            current.KeepDraft(OfficeTeam.Members[index].Name,Destination(current,index));
         if(current!=null){current.State=JobState.Interrupted;current.Error="App closed. Retry to run again.";db.StoreJob(current);}
         stop?.Cancel();
     }
@@ -142,15 +151,16 @@ public partial class OfficeView:UserControl
     void Pick(int index)
     {
         if(demo!=null)return;
+        if(index==OfficeTeam.Lead){UseLead.IsChecked=!Delegating;return;}
         if(index==1&&target!=""){Hint("Byte is required for an edit. Clear the target first.");return;}
         team^=1<<index;
         RefreshCrew();
     }
     void RefreshCrew()
     {
-        Scene.Selected=demo==null?team:15;
+        Scene.Selected=demo==null?team|(Delegating?32:0):63;
         Scene.InvalidateVisual();
-        for(int i=0;i<4;i++)
+        for(int i=0;i<OfficeTeam.Lead;i++)
         {
             var a=OfficeTeam.Members[i];
             bool selected=(Scene.Selected&(1<<i))!=0;
@@ -167,7 +177,11 @@ public partial class OfficeView:UserControl
             panel.Children.Add(new TextBlock{Text=a.Role,FontSize=11,HorizontalAlignment=HorizontalAlignment.Center,FontWeight=FontWeights.Normal});
             button.Content=panel;button.Opacity=selected?1:.56;
         }
+        Parallel.Visibility=Delegating?Visibility.Collapsed:Visibility.Visible;
+        Hold.Visibility=Delegating?Visibility.Visible:Visibility.Collapsed;
+        Hold.IsEnabled=UseLead.IsEnabled=demo==null;
         Parallel.IsEnabled=demo==null&&(team&3)==3;
+        TaskHint.Text=Delegating?"Tell Atlas what you want to achieve…":"Give the selected teammates a task…";
         UpdateAssign();
     }
     void Typed(object sender,TextChangedEventArgs e){if(Assign!=null)UpdateAssign();}
@@ -175,7 +189,7 @@ public partial class OfficeView:UserControl
     {
         TaskHint.Visibility=Goal.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
         Assign.IsEnabled=demo==null&&team>0&&!string.IsNullOrWhiteSpace(Goal.Text);
-        Assign.Content=Busy||paused?"Queue   ↑":"Assign   ↑";
+        Assign.Content=Busy||paused?"Queue   ↑":Delegating?"Send to Atlas   ↑":"Assign   ↑";
     }
     void KeyPressed(object sender,KeyEventArgs e)
     {
@@ -186,7 +200,7 @@ public partial class OfficeView:UserControl
     {
         var links=new[]{target.Length>0?"Edit · "+target:"",context.Length>0?"Previous reply attached":""}.Where(v=>v!="");
         ClearLinks.Visibility=links.Any()&&demo==null?Visibility.Visible:Visibility.Collapsed;
-        Feedback.Text=value??(links.Any()?string.Join("  ·  ",links):paused?"Saved tasks are paused. Resume in Tasks.":"Click a desk to include or exclude a teammate.");
+        Feedback.Text=value??(links.Any()?string.Join("  ·  ",links):paused?"Saved tasks are paused. Resume in Tasks.":Delegating?"Atlas can assign tickets to the selected teammates.":"Click a desk to include or exclude a teammate.");
         Feedback.ToolTip=Feedback.Text;
     }
     void DropLinks(object sender,RoutedEventArgs e){target=context="";Hint();}
@@ -218,8 +232,9 @@ public partial class OfficeView:UserControl
         try
         {
             db.OfficeFolder(scope);
-            var job=OfficeTeam.New(scope,Goal.Text,team,Parallel.IsChecked==true,target,context,Model);
+            var job=OfficeTeam.New(scope,Goal.Text,team,Parallel.IsChecked==true,target,context,Model,Delegating,Hold.IsChecked==true);
             db.StoreJob(job);jobs.Insert(0,job);
+            if(job.Delegate)selectedPlan=job;
             Goal.Clear();target=context="";focus=null;
             LogTab.IsChecked=true;Hint();RefreshBoard();
             if(!paused&&!Busy)Drain();
@@ -231,27 +246,36 @@ public partial class OfficeView:UserControl
     {
         paused=true;stop?.Cancel();
     }
-    async void Drain()
+    async void Drain(OfficeJob? first=null)
     {
         if(Busy||closed||demo!=null)return;
         using var cancel=new CancellationTokenSource();
         stop=cancel;
         try
         {
-            while(!closed&&!paused&&jobs.LastOrDefault(j=>j.State==JobState.Queued) is {} job)
+            while(!closed&&(!paused||first!=null)&&(first??jobs.LastOrDefault(j=>j.State==JobState.Queued)) is {} job)
             {
+                first=null;
                 current=job;streams.Clear();Scene.ClearMail();
-                for(int i=0;i<4;i++)Scene.States[i]=(job.Crew&(1<<i))!=0?"Waiting":"Idle";
+                if(job.Delegate)selectedPlan=job;
+                Scene.States[OfficeTeam.Lead]="Idle";
+                for(int i=0;i<OfficeTeam.Lead;i++)Scene.States[i]=(job.Crew&(1<<i))!=0?"Waiting":"Idle";
                 focus=null;RefreshBoard();
                 await runner.Run(job,layers(),(index,partial)=>{
                     if(closed)return;
+                    TrackProgress(index,partial);
+                    if(job.Delegate)
+                    {
+                        TicketEvent(job,index,partial);
+                        return;
+                    }
                     if(partial==null)
                     {
                         streams.Remove(index);
                         Scene.States[index]="Done";
                         var last=job.Messages[^1];
                         Scene.Bubble(index,last.Text);
-                        for(int i=0;i<4;i++)if(last.To.Contains(OfficeTeam.Members[i].Name))Scene.Fly(index,i);
+                        for(int i=0;i<OfficeTeam.Lead;i++)if(last.To.Contains(OfficeTeam.Members[i].Name))Scene.Fly(index,i);
                         RenderLog();
                     }
                     else
@@ -263,6 +287,12 @@ public partial class OfficeView:UserControl
                     }
                     UpdateActivity();
                 },cancel.Token);
+                if(job.State==JobState.Planned)
+                {
+                    selectedPlan=job;BoardSwitch.IsChecked=true;
+                    Hint("Atlas prepared the tickets. Review the board, then start when ready.");
+                    if(jobs.Any(j=>j.State==JobState.Queued))paused=true;
+                }
                 if(job.State==JobState.Failed)paused=true;
             }
         }
@@ -272,6 +302,7 @@ public partial class OfficeView:UserControl
     void FinishRun()
     {
         current=null;stop=null;streams.Clear();
+        progressClock.Stop();activityTimes.Clear();progressLabels.Clear();
         if(closed)return;
         paused=jobs.Any(j=>j.State==JobState.Queued);
         Array.Fill(Scene.States,"Idle");
@@ -283,7 +314,7 @@ public partial class OfficeView:UserControl
         int n=Scene.States.Count(s=>s is "Working" or "Typing" or "Testing");
         int waiting=Scene.States.Count(s=>s=="Waiting");
         int queued=jobs.Count(j=>j.State==JobState.Queued&&j!=current);
-        Activity.Text=(demo!=null?"DEMO   ·   ":"")+(n==0&&waiting==0?"4 idle":$"{n} working  ·  {waiting} waiting")+
+        Activity.Text=(demo!=null?"DEMO   ·   ":"")+(n==0&&waiting==0?"6 idle":$"{n} working  ·  {waiting} waiting")+
             (queued>0?$"  ·  {queued} queued":"");
         Scene.InvalidateVisual();
     }
@@ -299,6 +330,6 @@ public partial class OfficeView:UserControl
         TestButton.IsEnabled=!Busy&&!paused&&grant is {Create:true,Automatic:true};
         CancelActive.Visibility=Busy?Visibility.Visible:Visibility.Collapsed;
         ResumeQueue.Visibility=paused&&!Busy?Visibility.Visible:Visibility.Collapsed;
-        RefreshCrew();UpdateActivity();RenderLog();RenderTasks();Changed?.Invoke();
+        RefreshCrew();UpdateActivity();RenderLog();RenderTasks();RefreshTickets();Changed?.Invoke();
     }
 }

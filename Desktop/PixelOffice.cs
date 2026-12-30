@@ -11,7 +11,7 @@ namespace Jarvis.Desktop;
 public sealed partial class PixelOffice:FrameworkElement
 {
     const int W=352,H=210;
-    static readonly (int X,int Y)[] Seats=[(77,84),(275,84),(77,161),(275,161)];
+    static readonly (int X,int Y)[] Seats=[(68,84),(284,84),(68,161),(284,161),(176,161),(176,84)];
     static readonly Dictionary<string,Brush> Palette=[];
     readonly DispatcherTimer clock=new(){Interval=TimeSpan.FromMilliseconds(125)};
     readonly DrawingGroup backdrop=new();
@@ -27,8 +27,8 @@ public sealed partial class PixelOffice:FrameworkElement
         quotes.RemoveAll(q=>q.Who==index);
         quotes.Add((index,words,frame));
     }
-    public string[] States {get;}=["Idle","Idle","Idle","Idle"];
-    public int Selected {get;set;}=15;
+    public string[] States {get;}=["Idle","Idle","Idle","Idle","Idle","Idle"];
+    public int Selected {get;set;}=63;
     public event Action<int>? Pick;
     readonly List<(int From,int To,int Tick)> mail=[];
     public PixelOffice()
@@ -45,7 +45,7 @@ public sealed partial class PixelOffice:FrameworkElement
     int Hit(Point p)
     {
         var (s,left,top)=Placement();
-        if(Math.Abs(p.X-left-s*176)<s*18&&Math.Abs(p.Y-top-s*155)<s*12)return -2;
+        if(Math.Abs(p.X-left-s*124)<s*18&&Math.Abs(p.Y-top-s*128)<s*12)return -2;
         return Array.FindIndex(Seats,d=>Math.Abs(p.X-left-s*d.X)<s*43&&Math.Abs(p.Y-top-s*d.Y)<s*34);
     }
     (double Scale,double X,double Y) Placement()
@@ -55,7 +55,7 @@ public sealed partial class PixelOffice:FrameworkElement
     }
     public void Fly(int from,int to)
     {
-        if(from>=0&&to>=0&&from<4&&to<4&&from!=to)mail.Add((from,to,frame));
+        if(from>=0&&to>=0&&from<Seats.Length&&to<Seats.Length&&from!=to)mail.Add((from,to,frame));
     }
     public void ClearMail(){mail.Clear();quotes.Clear();}
     static Brush Ink(string hex)
@@ -142,20 +142,6 @@ public sealed partial class PixelOffice:FrameworkElement
             for(int n=-a;n<=a;n++)R(176+n,135-Math.Abs(n)+a,1,1,"538880");
             for(int n=-a;n<=a;n++)R(176+n,135+Math.Abs(n)-a,1,1,"538880");
         }
-        R(142,85,68,19,"68404D");
-        Box(143,64,66,35,"294459");Box(145,62,62,23,"2D797E");
-        for(int x=147;x<204;x+=20)
-        {
-            Box(x,65,19,14,"55AE9B","286279");R(x+2,66,15,2,"89D1AC");
-            Box(x,79,19,13,"44988C","286279");R(x+2,80,15,2,"6EC2A6");
-        }
-        foreach(int x in new[]{141,204}){Box(x,73,8,23,"42968F");R(x+1,74,6,10,"72C8AB");}
-        Box(151,72,10,10,"FFB351","A65A51");R(153,73,6,1,"FFE09B");
-        Box(190,73,10,10,"CF6481","A04667");R(191,74,8,1,"FF9B8A");
-        Box(154,113,44,20,"573349");Box(154,109,44,19,"CC7A52");R(156,110,40,14,"F4B775");
-        R(158,112,36,1,"FFE09E");Mug(162,115,"F47B68");Mug(187,117,"55BDAB");
-        Box(171,113,11,9,"D9615B");R(172,114,9,5,"FFD097");R(174,115,5,1,"8E534F");
-        Plant(148,165,0);
         for(int x=0;x<2;x++)
         {
             int a=x*328;
@@ -165,8 +151,8 @@ public sealed partial class PixelOffice:FrameworkElement
             Plant(a+13,95,0);
         }
         R(347,0,5,H,"332641");R(0,201,W,9,"593747");R(0,202,W,2,"9D645A");R(0,207,W,3,"251F36");
-        // A little sleeping rug beside the cat.
-        Box(160,155,35,14,"B85161");R(163,157,29,10,"E88766");R(166,158,22,6,"FFB775");
+        // A little sleeping rug in the aisle.
+        Box(106,126,35,14,"B85161");R(109,128,29,10,"E88766");R(112,129,22,6,"FFB775");
         foreach(var seat in Seats)
         {
             var (x,y)=seat;

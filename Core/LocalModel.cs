@@ -33,7 +33,7 @@ public sealed class LocalModel : IDisposable
     }
 
     public async Task<Reply> Chat(string model, IReadOnlyList<Message> messages, Action<string> onText,
-        CancellationToken token, int limit = 1536, double temperature = 0.25, int coderLayers = 31)
+        CancellationToken token, int limit = 1536, double temperature = 0.25, int coderLayers = 31, object? format = null)
     {
         if (model is not (Coder or Vision)) throw new ArgumentException("Select a supported local model.");
         if (model != Vision && messages.Any(m => m.Image != null))
@@ -46,7 +46,19 @@ public sealed class LocalModel : IDisposable
             messages = messages.Select(m => new { role = m.Role, content = m.Content,
                 images = m.Image is null ? null : new[] { Convert.ToBase64String(m.Image) } })
         };
-        using var request = new HttpRequestMessage(HttpMethod.Post, "chat") { Content = JsonContent.Create(payload) };
+        var requestBody=JsonSerializer.SerializeToNode(payload)!.AsObject();
+        // A text-only, schema-constrained plan can be completed directly. The vision chat
+        // template can otherwise consume the whole output budget before emitting JSON.
+        bool direct=model==Vision&&format!=null&&messages.All(m=>m.Image==null);
+        if(direct)
+        {
+            requestBody.Remove("messages");
+            requestBody.Remove("think");
+            requestBody["raw"]=true;
+            requestBody["prompt"]=string.Join("\n\n",messages.Select(m=>m.Content))+"\nJSON:";
+        }
+        if(format!=null)requestBody["format"]=JsonSerializer.SerializeToNode(format);
+        using var request = new HttpRequestMessage(HttpMethod.Post, direct?"generate":"chat") { Content = JsonContent.Create(requestBody) };
         var watch = Stopwatch.StartNew();
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
         if (!response.IsSuccessStatusCode)
@@ -64,8 +76,10 @@ public sealed class LocalModel : IDisposable
             using var doc = JsonDocument.Parse(line);
             var item = doc.RootElement;
             if (item.TryGetProperty("error", out var err)) throw new InvalidOperationException(err.GetString());
-            if (item.TryGetProperty("message", out var msg) && msg.TryGetProperty("content", out var content)
-                && content.GetString() is { Length: > 0 } part)
+            string? fragment=direct
+                ? (item.TryGetProperty("response",out var value)?value.GetString():null)
+                : (item.TryGetProperty("message",out var msg)&&msg.TryGetProperty("content",out var content)?content.GetString():null);
+            if (fragment is { Length: > 0 } part)
             {
                 first ??= watch.Elapsed.TotalSeconds;
                 text.Append(part);

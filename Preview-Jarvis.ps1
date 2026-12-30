@@ -8,14 +8,10 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class JarvisPreviewPlacement {
-    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd,int state);
-    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int width,int height,uint flags);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
 }
 '@
 function Show-JarvisPreviewWindow([System.Diagnostics.Process]$App) {
-    $screen=[System.Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.Right } -Descending | Select-Object -First 1
-    $area=$screen.WorkingArea
     $limit=[datetime]::UtcNow.AddSeconds(12)
     do {
         $App.Refresh()
@@ -24,16 +20,10 @@ function Show-JarvisPreviewWindow([System.Diagnostics.Process]$App) {
         if($handle -eq [IntPtr]::Zero){Start-Sleep -Milliseconds 160}
     } while($handle -eq [IntPtr]::Zero -and [datetime]::UtcNow -lt $limit)
     if($handle -eq [IntPtr]::Zero){throw 'No Jarvis window detected.'}
-    $width=[Math]::Min(1320,$area.Width-64)
-    $height=[Math]::Min(908,$area.Height-64)
-    $x=[int]($area.Left+($area.Width-$width)/2)
-    $y=[int]($area.Top+($area.Height-$height)/2)
-    $null=[JarvisPreviewPlacement]::ShowWindow($handle,9)
-    $null=[JarvisPreviewPlacement]::SetWindowPos($handle,[IntPtr]::Zero,$x,$y,$width,$height,0x0040)
     Start-Sleep -Milliseconds 350
     $actual=[System.Windows.Forms.Screen]::FromHandle($handle)
-    if($actual.DeviceName -ne $screen.DeviceName -or [JarvisPreviewPlacement]::IsIconic($handle)){throw 'Could not verify rightmost display.'}
-    Write-Output ("Jarvis visible on rightmost screen "+$actual.DeviceName)
+    if([JarvisPreviewPlacement]::IsIconic($handle)){throw 'The preview is minimized.'}
+    Write-Output ("Jarvis visible on "+$actual.DeviceName)
 }
 function Get-JarvisSourceVersion {
     $files=foreach($project in 'Core','Desktop','Tools'){

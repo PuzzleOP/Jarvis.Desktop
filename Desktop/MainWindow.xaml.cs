@@ -71,6 +71,8 @@ public partial class MainWindow : Window
     {
         if(standalone)
         {
+            WindowGeometry.Restore(this);
+            Closing+=(_,_)=>WindowGeometry.Remember(this);
             if(Environment.GetCommandLineArgs().Skip(1).Contains("--preview"))
             {
                 Title="Jarvis · Live preview";

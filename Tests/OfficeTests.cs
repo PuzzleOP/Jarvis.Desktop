@@ -43,13 +43,14 @@ public sealed class OfficeBehaviorTests:LocalFixture
     [InlineData(9,false,"Pip,Nova")]
     [InlineData(15,true,"Pip + Byte,Kit,Nova")]
     [InlineData(15,false,"Pip,Byte,Kit,Nova")]
+    [InlineData(16,false,"Iris")]
     public void TeamPlanning(int crew,bool parallel,string expected)=>
         Assert.Equal(expected,string.Join(",",OfficeTeam.Plan(crew,parallel).Select(OfficeTeam.Names)));
 
     [Theory]
     [InlineData("  ",1)]
     [InlineData("task",0)]
-    [InlineData("task",16)]
+    [InlineData("task",32)]
     [InlineData("[[private]]",1)]
     [InlineData("[[chat:3]]",3)]
     public void InvalidAssignments(string text,int crew)=>

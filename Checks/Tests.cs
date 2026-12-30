@@ -68,6 +68,7 @@ internal static partial class Program
     {
         public bool Pause;
         public bool Incomplete;
+        public string? PlanResponse;
         public int Calls;
         public string? Body;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
@@ -78,6 +79,9 @@ internal static partial class Program
             Calls++;
             Body=await request.Content!.ReadAsStringAsync(token);
             if(Pause)await Task.Delay(Timeout.Infinite,token);
+            if(PlanResponse!=null&&Body.Contains("\"format\""))
+                return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(
+                    System.Text.Json.JsonSerializer.Serialize(new{message=new{content=PlanResponse},done=true}))};
             string lines="""
                 {"message":{"content":"The issue is "},"done":false}
                 {"message":{"content":"a missing guard."},"done":false}
@@ -220,6 +224,16 @@ internal static partial class Program
         Pump();
         Check(Find<TextBlock>("Connection").Text=="Ollama connected","Desktop opens and discovers local models");
         Check(window.CanReplacePreview,"Idle desktop can be replaced by a new preview");
+        WindowGeometry[] displays=[new(0,0,1920,1040,false),new(-1920,0,0,1080,false)];
+        var previous=new WindowGeometry(-1550,30,-350,880,false);
+        Check(WindowGeometry.Choose(previous,displays)==previous,"A custom window position survives negative display coordinates");
+        Check(WindowGeometry.Choose(previous with {Maximized=true},displays)==previous with {Maximized=true},
+            "Maximized restores on the same display with its original normal bounds");
+        var center=new WindowGeometry(300,66,1620,974,false);
+        Check(WindowGeometry.Choose(null,displays)==center,"First launch defaults to the rightmost screen");
+        Check(WindowGeometry.Choose(previous,[displays[0]])==center,"A disconnected monitor moves the window back into view");
+        Check(WindowGeometry.Choose(previous with {Bottom=12},displays)==center,"Invalid saved bounds recover safely");
+        Check(WindowGeometry.Capture(window) is {Right:>int.MinValue},"Windows can capture the live window placement");
         Find<TextBox>("Prompt").Text="Unsaved draft";
         Check(window.CanReplacePreview&&window.CaptureDraft().Text=="Unsaved draft","Preview restart captures unsent text");
         var pending=new RestartDraft(null,"Next request",null,LocalModel.Vision,false,new FolderAccess(dir,false,false));

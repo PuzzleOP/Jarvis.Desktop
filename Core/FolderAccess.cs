@@ -31,7 +31,7 @@ public sealed partial class Library
     }
     public void ForgetProject(long id)
     {
-        using var cmd=Command("DELETE FROM file_projects WHERE id=$v0",id);
+        using var cmd=Command("DELETE FROM office_notes WHERE scope=$v0 AND scope>0; DELETE FROM file_projects WHERE id=$v0",id);
         cmd.ExecuteNonQuery();
     }
     public FolderAccess? ChatFolder(long chat)

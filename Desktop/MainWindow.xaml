@@ -4,7 +4,7 @@
  Title="Jarvis" Icon="{StaticResource Mark}" Width="1150" Height="774" MinWidth="870" MinHeight="610"
  Style="{StaticResource {x:Type Window}}"
  WindowStartupLocation="CenterScreen" Loaded="OnReady" Closed="OnClosed" Deactivated="OnDeactivate" PreviewKeyDown="Shortcut">
- <Grid Background="{DynamicResource Canvas}">
+ <Grid x:Name="Workspace" Background="{DynamicResource Canvas}">
   <Grid.ColumnDefinitions><ColumnDefinition Width="244"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <Border Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
    <DockPanel Margin="15,20,15,15">
@@ -17,7 +17,14 @@
       <DockPanel><TextBlock DockPanel.Dock="Right" Text="Ctrl N" Opacity="0.85" FontSize="12" VerticalAlignment="Center"/>
        <TextBlock Text="＋   New chat" FontSize="14"/></DockPanel>
      </Button>
-     <TextBlock Text="RECENT CHATS" FontWeight="SemiBold" Style="{StaticResource Caption}" Margin="8,28,0,9"/>
+     <Button x:Name="OfficeButton" Click="OpenOffice" AutomationProperties.Name="Agent office" Margin="0,8,0,0" Padding="12,9" Background="{DynamicResource Tint}" Foreground="{DynamicResource Blue}" HorizontalContentAlignment="Stretch">
+      <DockPanel>
+       <TextBlock DockPanel.Dock="Right" x:Name="OfficeBadge" Text="›" FontSize="14"/>
+       <Path Fill="{DynamicResource Blue}" Margin="1,0,9,0" VerticalAlignment="Center" Data="M0,4 H3 V1 H6 V4 H10 V1 H13 V4 H16 V13 H13 V10 H3 V13 H0 Z M4,6 H6 V8 H4 Z M10,6 H12 V8 H10 Z"/>
+       <TextBlock Text="Agent office" FontSize="14"/>
+      </DockPanel>
+     </Button>
+     <TextBlock Text="RECENT CHATS" FontWeight="SemiBold" Style="{StaticResource Caption}" Margin="8,19,0,9"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom">
      <Button x:Name="ArchiveButton" Click="BrowseArchive" HorizontalContentAlignment="Stretch" Padding="9,10" ToolTip="Search older chats and reference them locally">

@@ -10,8 +10,8 @@
   </DockPanel>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
    <StackPanel Margin="0,0,6,0">
-    <TextBlock Text="Project and file access" FontSize="24" FontWeight="SemiBold"/>
-    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,5,0,16"
+    <TextBlock x:Name="ScopeTitle" Text="Project and file access" FontSize="24" FontWeight="SemiBold"/>
+    <TextBlock x:Name="ScopeHelp" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,5,0,16"
        Text="Give this chat access to one local folder. New chats start with no access. Save a project to reuse its folder and permissions in other chats."/>
     <Label Content="Saved projects" Target="{Binding ElementName=Saved}" Padding="0,0,0,6" FontWeight="SemiBold"/>
     <DockPanel>
@@ -32,7 +32,7 @@
     </StackPanel>
     <Border Background="{DynamicResource Tint}" CornerRadius="9" Padding="12" Margin="0,17,0,0">
      <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Ink}"
-       Text="Choose a trusted folder. Local replies may quote its contents and remain in history. Ask Codex is disabled while connected. Jarvis cannot overwrite, delete or execute files."/>
+       Text="Choose a trusted folder. Local replies may quote its contents and remain in history. Ask Codex is disabled while connected. The agent office requires a separate approval for each edit or test run."/>
     </Border>
    </StackPanel>
   </ScrollViewer>

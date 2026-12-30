@@ -14,12 +14,33 @@ namespace Jarvis.Desktop;
 public partial class MainWindow : Window
 {
     readonly Library db;
+    OfficeView? office;
+    void OpenOffice(object sender,RoutedEventArgs e)=>EnterOffice();
+    void EnterOffice(OfficeDraft? resume=null)
+    {
+        if(active!=null||session!=null)return;
+        if(office==null)
+        {
+            office=new OfficeView(db,local,()=>options.MaxGpu?-1:31);
+            office.Leave+=()=>{
+                office.Visibility=Visibility.Collapsed;
+                foreach(UIElement child in Workspace.Children)if(child!=office)child.Visibility=Visibility.Visible;
+                RefreshAccess();UpdateControls();Prompt.Focus();
+            };
+            office.Changed+=()=>OfficeBadge.Text=office.Busy?"Working":"›";
+            Grid.SetColumnSpan(office,2);
+            Workspace.Children.Add(office);
+        }
+        foreach(UIElement child in Workspace.Children)if(child!=office)child.Visibility=Visibility.Collapsed;
+        office.Visibility=Visibility.Visible;
+        office.Open(folder?.ProjectId,resume);
+    }
     readonly LocalModel local;
     readonly CancellationTokenSource lifetime = new();
     CancellationTokenSource? active;
     readonly bool standalone;
     public bool CanReplacePreview => IsEnabled && IsVisible && OwnedWindows.Count==0;
-    public RestartDraft CaptureDraft()=>new(current,Prompt.Text,attachment,Model,options.MaxGpu,current==null?folder:null);
+    public RestartDraft CaptureDraft()=>new(current,Prompt.Text,attachment,Model,options.MaxGpu,current==null?folder:null,office?.Capture());
     EventWaitHandle? previewReplacement;
     RegisteredWaitHandle? previewWait;
     bool refreshing;
@@ -82,6 +103,7 @@ public partial class MainWindow : Window
         Vision.IsChecked=state.Model==LocalModel.Vision||state.Attachment!=null;
         Code.IsChecked=Vision.IsChecked!=true;
         SetImage(state.Attachment);
+        if(state.Office!=null)EnterOffice(state.Office);
         if(state.Text.Length>0||state.Attachment!=null)ShowNotice("Draft restored. Review it before sending.");
     }
 
@@ -100,6 +122,7 @@ public partial class MainWindow : Window
 
     void OnClosed(object? sender,EventArgs e)
     {
+        office?.Shutdown();
         lifetime.Cancel();
         StopSpeech();
         previewWait?.Unregister(null);
@@ -177,7 +200,7 @@ public partial class MainWindow : Window
         Mode.IsEnabled=Ask.IsEnabled=AttachButton.IsEnabled=RemoveButton.IsEnabled=NewButton.IsEnabled=
             Chats.IsEnabled=DeleteButton.IsEnabled=LibraryButton.IsEnabled=Refresh.IsEnabled=!busy;
         Prompt.IsReadOnly=busy;
-        SettingsButton.IsEnabled=MemoryButton.IsEnabled=ArchiveButton.IsEnabled=ThreadButton.IsEnabled=!busy;
+        OfficeButton.IsEnabled=SettingsButton.IsEnabled=MemoryButton.IsEnabled=ArchiveButton.IsEnabled=ThreadButton.IsEnabled=!busy;
         FolderButton.IsEnabled=FileButton.IsEnabled=!busy;
         FolderLabel.Text=folder==null?"＋   Project folder":folder.Label+"  ▾";
         FolderButton.ToolTip=folder==null?"Choose a folder for this chat or select a saved project":folder.Root+"\n"+folder.Mode;
@@ -292,6 +315,7 @@ public partial class MainWindow : Window
     }
     void ChooseFolder(object sender,RoutedEventArgs e)
     {
+        if(office?.Busy==true){ShowNotice("Finish or stop the office task before changing projects.");return;}
         try
         {
             RefreshAccess();
@@ -381,6 +405,7 @@ public partial class MainWindow : Window
     }
     void Shortcut(object sender,KeyEventArgs e)
     {
+        if(office?.IsVisible==true)return;
         if(session!=null)
         {
             if(e.Key==Key.Escape){StopSpeech();e.Handled=true;}

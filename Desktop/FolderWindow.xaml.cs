@@ -12,17 +12,25 @@ public partial class FolderWindow : Window
     readonly List<FolderAccess> projects;
     FolderAccess? original;
     public FolderAccess? Selection{get;private set;}
-    public FolderWindow(Library library,FolderAccess? current)
+    readonly bool office;
+    public FolderWindow(Library library,FolderAccess? current,bool forOffice=false)
     {
         db=library;
         original=current;
+        office=forOffice;
         projects=db.Projects();
         InitializeComponent();
+        if(office)
+        {
+            Title=ScopeTitle.Text="Office projects";
+            ScopeHelp.Text="Choose a saved project or create one for the team. Project notes, tasks and logs stay together. You can also select this project in a chat.";
+            Reusable.Content="Save as an office project";Reusable.IsEnabled=false;
+        }
         Refresh();
     }
     void Refresh()
     {
-        Saved.ItemsSource=new[]{"This chat only  /  New project"}.Concat(projects.Select(p=>p.Label)).ToArray();
+        Saved.ItemsSource=new[]{office?"New project":"This chat only  /  New project"}.Concat(projects.Select(p=>p.Label)).ToArray();
         Saved.SelectedIndex=original?.ProjectId is long id?projects.FindIndex(p=>p.ProjectId==id)+1:0;
         Disconnect.IsEnabled=original!=null;
     }
@@ -35,10 +43,10 @@ public partial class FolderWindow : Window
         Location.ToolTip=Location.Text;
         Automatic.IsChecked=folder?.Automatic??true;
         Creating.IsChecked=folder?.Create??true;
-        Reusable.IsChecked=false;
+        Reusable.IsChecked=office;
         ProjectName.Text=folder?.Label??"";
         Options.IsEnabled=project==null;
-        Apply.Content=project==null?"Use folder":"Use project";
+        Apply.Content=project==null?(office?"Save and use":"Use folder"):"Use project";
         ForgetButton.IsEnabled=project!=null;
     }
     void Browse(object sender,RoutedEventArgs e)
@@ -66,7 +74,7 @@ public partial class FolderWindow : Window
     {
         if(Saved.SelectedIndex<=0)return;
         var value=projects[Saved.SelectedIndex-1];
-        if(MessageBox.Show(this,"Revoke this project's access in every linked chat? Files and chat history will stay in place.",
+        if(MessageBox.Show(this,"Revoke this project's access in every linked chat? Files and chat history will stay in place. The office task log, notes and rollback copies for this project will be removed.",
             "Forget project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         db.ForgetProject(value.ProjectId!.Value);
         projects.Remove(value);

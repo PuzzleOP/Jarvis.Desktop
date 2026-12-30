@@ -16,6 +16,19 @@ Model downloads are large. Check available disk space, RAM and GPU memory. To wo
 
 **Local data is unencrypted.** Chat text, screenshots, profile exports and training files can contain personal data. Keep exports outside the repository. Never share an archive or commit a populated database.
 
+## Agent office
+
+Choose **Agent office** below New chat. The office opens without starting a model. **Play demo** shows a scripted exchange using no files or model calls. End the demo to assign real work. Try clicking the cat.
+
+- Pick teammates by clicking their desks or cards. Pip investigates supplied material, Byte drafts solutions, Kit checks edge cases and Nova reviews. Choose a local model, enter an assignment and press **Assign** or **Ctrl+Enter**. The model processes text, including when using Vision. These are separate role prompts to one local Ollama service. They share project evidence, earlier handoffs and project notes. No agent receives the personal chat profile.
+- Watch the **Chat log** for sender, recipient, timestamp and response. A floating envelope marks a handoff. Use **Reply** to attach an excerpt of a specific message and select that teammate. **Parallel start** submits Pip and Byte independently, then sends both results to the next teammate. Actual concurrency depends on Ollama and available memory. Other team members work in order.
+- **Tasks** keeps a local queue and a log for each assignment. Select **Stop** to cancel the current task and pause the remaining queue. **Resume saved queue** continues pending assignments. Closing Jarvis interrupts active jobs. Select **Reuse** and review the draft to retry. An approved test command never replays. Work continues if you return to chat while Jarvis stays open.
+- **Projects** selects a saved folder or creates a new saved project. Per-chat grants stay in chat. Choose **No folder** to work without access to disk. Scoped file search follows the existing project rules. **+ File** selects specific files. **Project** stores separate instructions and memory for that scope. The team has no web browser or arbitrary shell.
+- For a writable project, **Propose edit** picks one existing UTF-8 text file of up to 6,000 characters. Include Byte and describe the change. A complete fenced response enables **Tasks → Review edit**. Check the diff before applying. **Roll back** restores the original bytes after review. If the file has changed externally, Jarvis refuses to replace it. **Save new file** uses the ordinary creation preview.
+- **Project → Run .NET tests** is available for saved projects with automatic reading and write access. Confirm the displayed working folder and fixed command before each run. Test programs can execute arbitrary project code with your Windows account privileges, including network access and writes outside the folder. Only approve trusted projects. Kit logs the exit code and a bounded output tail. Stop cancels the process tree. A five-minute limit also applies.
+
+Office logs, model replies, test output, project notes and edit snapshots are unencrypted local data. Forgetting a project removes its office records including rollback copies. It does not revert edits already made on disk. Keep regular backups.
+
 ## Settings
 
 Select **Settings** in the sidebar or press **Ctrl+,**. The tabs share one **Save settings** button. Cancel discards changes. Reset defaults applies to the selected tab.
@@ -45,7 +58,7 @@ Use Windows Settings to choose the default input and output, allow desktop micro
 3. Choose whether to allow creating files. In a writable folder, ask “Give me a PDF summary” or “Create notes.txt”. You can also use `/pdf`, `/txt`, or `/file Example.cs` with a description. **Save file…** under a reply opens the same editor. Edit the file name and contents, then choose **Create file**. With no attached folder you can choose a one-off destination without granting read access.
 4. **Disconnect** removes the current chat’s access. **Forget project** revokes the saved project for all its linked chats. Choosing this chat only with the same folder creates an independent permission. Earlier answers and exports can still include quotes from the files.
 
-A folder grants access to local files under that path. No shell commands or model-supplied writes run. Files are created only after review and never overwrite existing files. Choose an existing subdirectory for nested outputs. Links, system and hidden files, common credential names, network paths, parent traversal and build folders are excluded. These filters cannot recognize every secret. File names and matching passages go to the local model. Ask Codex is disabled for attached folders and explicit file references.
+A chat folder grants access to local files under that path. The chat composer runs no shell commands. Files created with the ordinary save dialog require review and never overwrite existing files. The agent office has separate opt-in edit and test actions. Choose an existing subdirectory for nested outputs. Links, system and hidden files, common credential names, network paths, parent traversal and build folders are excluded. These filters cannot recognize every secret. File names and matching passages go to the local model. Ask Codex is disabled for attached folders and explicit file references.
 
 Supported inputs include source code, plain text, Markdown, CSV, text-based PDFs and the main text of DOCX files. Text files are limited to 2 MiB. Documents are limited to 12 MiB, with up to 150 PDF pages. Scans need OCR or a screenshot supplied to Vision. PDF output is a simple paginated text document supporting Markdown headings. Other output formats are UTF-8 text.
 
@@ -114,6 +127,8 @@ pwsh -File .\Test-Jarvis.ps1
 This builds the solution, runs discoverable xUnit tests, opens hidden WPF test windows with a simulated Ollama service, runs the Python archive tests and verifies that the Windows build publishes with its dependencies. It uses temporary fixtures. No account, GPU, model downloads or personal chat database are needed. The workflow runs on pushes, pull requests and manual dispatch.
 
 Use `pwsh -File .\Test-Jarvis.ps1 -Live` for the optional loopback model test and Codex sign-in check. It uses the locally installed Vision model on CPU with synthetic data, verifies cross-chat recall and reads a sample text file into a reviewed PDF. It does not send a cloud prompt. Live model answers can vary. For only the file-to-PDF test, run `dotnet run --project Checks -c Release -- --live-files`.
+
+Run `dotnet run --project Checks -c Release -- --live-office` to verify a two-agent handoff on a temporary sample project through the local Vision model on CPU.
 
 The default tests simulate the audio devices. With an English Windows recognizer and the David voice installed, run `dotnet run --project Checks -c Release -- --check-speech` to test the real engines with synthetic audio. Use `--live-speech` to pass a synthetic spoken question through the WPF window, the local Vision model on CPU and the speech synthesizer. Both checks use memory streams and leave the microphone and speakers idle.
 

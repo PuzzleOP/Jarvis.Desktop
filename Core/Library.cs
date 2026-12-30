@@ -5,7 +5,7 @@ using System.Text;
 namespace Jarvis.Core;
 
 public record Conversation(long Id, string Title);
-public record RestartDraft(long? Chat,string Text,byte[]? Attachment,string Model,bool MaxGpu,FolderAccess? PendingFolder);
+public record RestartDraft(long? Chat,string Text,byte[]? Attachment,string Model,bool MaxGpu,FolderAccess? PendingFolder,OfficeDraft? Office=null);
 public record Turn(long Id, string Model, string Prompt, string Answer, byte[]? Image, string Stats);
 public record Example(long Id, string Prompt, string Answer)
 {
@@ -40,6 +40,12 @@ public sealed partial class Library : IDisposable
             CREATE TABLE IF NOT EXISTS file_projects(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 path TEXT NOT NULL, can_create INTEGER NOT NULL, automatic INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS office_jobs(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,project INTEGER REFERENCES file_projects(id) ON DELETE CASCADE,
+                state TEXT NOT NULL, body TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS office_scope ON office_jobs(project,id);
+            CREATE TABLE IF NOT EXISTS office_notes(
+                scope INTEGER PRIMARY KEY,instructions TEXT NOT NULL,memory TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS chat_folders(
                 chat INTEGER PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,
                 project INTEGER REFERENCES file_projects(id) ON DELETE CASCADE,

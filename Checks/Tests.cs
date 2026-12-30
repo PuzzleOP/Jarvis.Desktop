@@ -255,6 +255,7 @@ internal static partial class Program
         Capture("chat");
         CheckAppearance(window,db,Pump);
         VoiceChecks(dir,Pump);
+        OfficeChecks(dir,Pump);
         Click("NewButton");Pump();
         Check(Find<StackPanel>("Welcome").IsVisible,"New conversation");
         Find<ListBox>("Chats").SelectedIndex=0;

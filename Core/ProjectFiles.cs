@@ -11,7 +11,7 @@ namespace Jarvis.Core;
 
 public sealed record FileEvidence(string Text,string Caption);
 
-public static class ProjectFiles
+public static partial class ProjectFiles
 {
     static readonly HashSet<string> TextTypes=new(
         ".txt .md .markdown .csv .tsv .json .jsonl .xml .yaml .yml .toml .ini .config .log .rst .tex .html .htm .css .scss .svg .sql .cs .csproj .sln .slnx .props .targets .xaml .razor .cshtml .fs .vb .js .jsx .ts .tsx .mjs .py .java .kt .kts .php .go .rs .c .cpp .h .hpp .dart .swift .rb .vue .svelte .gradle .sh .ps1 .bat .cmd .lua .r .proto .graphql .swiftui".Split(' '),StringComparer.OrdinalIgnoreCase);
